@@ -2440,6 +2440,8 @@ async function loadTrucksEmp() {
     <div class="row sm mut" style="gap:6px">${last ? `${esc(dmy(last.date).slice(0, 5))} · ${last.status === "approved" ? "ອະນຸມັດແລ້ວ" : "ລໍຖ້າ"}` : "ຍັງບໍ່ມີລາຍງານ"}${vis.length ? ` — <button class="sm" id="tall" data-ui="secondary" style="min-height:44px">ເບິ່ງທັງໝົດ (${vis.length})</button>` : ""}<button class="sm" id="twk" data-ui="secondary" style="min-height:44px">💵 ລາຍອາທິດ</button></div>`;
   if (cfg.partner?.nick === me.nick) { const b = document.createElement("button"); b.textContent = `🤝 ສະຫຼຸບລົດຮ່ວມ ${cfg.partner.veh} · ${monthLabel(pm)}`; b.onclick = () => tPartnerDlg(pm, false); el.appendChild(b); }
   $("#trn").onclick = () => tEntryForm(todayE || null, loadTrucksEmp);
+  // opened from the Telegram bot's "🚚 ລາຍງານລົດ" button (?r=truck): go straight to today's report form, once per page load
+  if (!T.autoForm && new URLSearchParams(location.search).get("r") === "truck") { T.autoForm = true; tEntryForm(todayE || null, loadTrucksEmp); }
   $("#twk").onclick = tWeeklyDialog;
   $("#tall") && ($("#tall").onclick = () => dialog({ title: "🚚 ລາຍງານ" + (me.veh ? tVehName(me.veh) : "ລົດ"), ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:10px">${listHTML()}</div>`,
     onOpen: (r, close) => $$("[data-tme]", r).forEach((b) => b.onclick = () => { close(); tEntryForm(T.entries.find((e) => e.id === b.dataset.tme), loadTrucksEmp); }) }));
