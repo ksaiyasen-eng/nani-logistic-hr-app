@@ -109,7 +109,15 @@ tr:last-child td{border-bottom:0}
 .side .tabs button{text-align:left;padding:0 12px;width:100%;display:flex;align-items:center;gap:10px}
 .side .tabs .ni{width:19px;height:19px;flex:none;opacity:.75}
 .side .tabs button[aria-current=page] .ni{opacity:1}
-.side .tabs .grp{font-size:12px;font-weight:600;color:var(--mut);padding:14px 14px 4px;letter-spacing:.02em}
+.side .tabs .grp{font-size:12px;font-weight:600;color:var(--mut);padding:10px 14px 4px;letter-spacing:.02em;min-height:36px;background:none;border:0;justify-content:space-between;white-space:normal;text-align:left}
+.side .tabs .grp:hover{background:none;color:var(--ink)}
+.side .tabs .grp .chev{width:16px;height:16px;flex:none;transition:transform .15s}.side .tabs .grp[aria-expanded=false] .chev{transform:rotate(-90deg)}
+.side .tabs .gi{display:flex;flex-direction:column;gap:2px}.side .tabs .gi[hidden]{display:none}
+@media (pointer:coarse){.side .tabs .grp{min-height:44px}}
+.side .brand .bmark{width:42px;height:42px;flex:none;border-radius:12px;background:linear-gradient(145deg,#2b2f38,#0c0d10);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 2px 6px rgba(0,0,0,.25)}
+.side .brand .bmark img{width:36px;height:36px}
+.side .brand .bname{display:flex;flex-direction:column;line-height:1.15;font-size:16px;letter-spacing:.01em}
+.side .brand .bname small{font-size:11px;font-weight:600;color:var(--pri-t);letter-spacing:.06em}
 .side .tabs .grp.sys{margin-top:auto;border-top:1px solid var(--line2);padding-top:12px}
 @media (max-width:767px){
   .side .tabs{display:none;max-height:calc(100vh - 64px)}
@@ -1263,8 +1271,12 @@ function renderShell() {
   const depts = [...new Set((S.cache.emps || []).map((e) => (e.dept || "").trim()).filter(Boolean))];
   const label = Object.fromEntries(tabs), btn = (k) => `<button type="button" data-tab="${k}" data-label="${esc(label[k])}" ${k === S.tab ? 'aria-current="page"' : ""}>${navIcon(k)}<span class="nl">${esc(label[k])}</span></button>`;
   const placed = TAB_GROUPS.flatMap((g) => g[1]), extra = tabs.map((t) => t[0]).filter((k) => !placed.includes(k)); // a tab missing from the groups still shows
-  const nav = TAB_GROUPS.map(([g, ks]) => { const own = ks.filter((k) => label[k]); return own.length ? (g ? `<div class="grp${g === "ລະບົບ" ? " sys" : ""}">${esc(g)}</div>` : "") + own.map(btn).join("") : ""; }).join("") + extra.map(btn).join("");
-  $("#app").innerHTML = `<div class="shell"><aside class="side"><div class="sbar"><div class="brand"><img src="img/mark-160.png" alt="" width="34" height="34" style="flex:none"><span>nani <b>HR</b></span></div>
+  let shut = []; try { shut = JSON.parse(LS.get("hr_navc") || "[]"); } catch {}
+  const chev = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  const nav = TAB_GROUPS.map(([g, ks]) => { const own = ks.filter((k) => label[k]); if (!own.length) return ""; if (!g) return own.map(btn).join("");
+    const open = !shut.includes(g) || own.includes(S.tab);
+    return `<button type="button" class="grp${g === "ລະບົບ" ? " sys" : ""}" data-grp="${esc(g)}" aria-expanded="${open}">${esc(g)}${chev}</button><div class="gi"${open ? "" : " hidden"}>${own.map(btn).join("")}</div>`; }).join("") + extra.map(btn).join("");
+  $("#app").innerHTML = `<div class="shell"><aside class="side"><div class="sbar"><div class="brand"><span class="bmark"><img src="img/mark-160.png" alt="" width="36" height="36"></span><span class="bname">nani logistic<small>HR · ລະບົບພະນັກງານ</small></span></div>
     <button type="button" id="navt" aria-expanded="false" aria-controls="snav">☰ <span>${esc(label[S.tab] || "")}</span></button></div>
     <nav class="tabs" id="snav" aria-label="ເມນູ">${nav}</nav></aside>
     <div style="min-width:0"><header class="top"><div class="wrap"><div style="flex:1;min-width:180px"><h1 class="hi">ສະບາຍດີ, ${isAdmin() ? "ແອດມິນ" : "HR"}</h1><div class="sm mut">ຍິນດີຕ້ອນຮັບສູ່ລະບົບບໍລິຫານພະນັກງານ</div></div>
@@ -1276,6 +1288,12 @@ function renderShell() {
   $("#dp").onchange = () => { S.dept = $("#dp").value; renderTab(); };
   $("#lo").onclick = () => logout(); $("#pushb") && ($("#pushb").onclick = pushDialog);
   $$("[data-tab]").forEach((b) => b.onclick = () => goTab(b.dataset.tab));
+  $$("[data-grp]").forEach((b) => b.onclick = () => {
+    const open = b.getAttribute("aria-expanded") !== "true", g = b.dataset.grp;
+    b.setAttribute("aria-expanded", String(open)); b.nextElementSibling.hidden = !open;
+    let shut = []; try { shut = JSON.parse(LS.get("hr_navc") || "[]"); } catch {}
+    LS.set("hr_navc", JSON.stringify(open ? shut.filter((x) => x !== g) : [...new Set([...shut, g])]));
+  });
   document.addEventListener("click", navAway); document.addEventListener("keydown", navAway);
   $("#navt").onclick = () => { const s = $(".side"), open = !s.classList.contains("open"); s.classList.toggle("open", open); $("#navt").setAttribute("aria-expanded", open); };
   renderTab();
@@ -1734,6 +1752,8 @@ function navAway(e) {
 function goTab(k) {
   if (!$("#main")) return;
   S.tab = k; $$("[data-tab]").forEach((x) => x.dataset.tab === k ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
+  const gi = $(`.side [data-tab="${k}"]`)?.closest(".gi"); // a page opened from a link inside a folded group: show its group
+  if (gi?.hidden) { gi.hidden = false; gi.previousElementSibling?.setAttribute("aria-expanded", "true"); }
   const s = $(".side"), t = $("#navt"); // phones: close the fold-out menu and show where you are
   if (s) s.classList.remove("open"); if (t) { t.setAttribute("aria-expanded", "false"); t.querySelector("span").textContent = $(`[data-tab="${k}"]`)?.dataset.label || ""; }
   renderTab();
