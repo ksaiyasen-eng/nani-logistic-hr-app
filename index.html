@@ -2261,7 +2261,7 @@ function tNext(q, t, perUnit) {
 }
 // tier ladder + "N more to next tier" nudge, shown live in the entry form to push volume
 function tLadder(e) {
-  const cfg = T.cfg, big = tVeh(e.veh)?.type === "big", n = (e.crew || []).filter(Boolean).length;
+  const cfg = tRates(e.date), big = tVeh(e.veh)?.type === "big", n = (e.crew || []).filter(Boolean).length;
   const nudge = (pre, q, t, perUnit = true) => {
     const x = tNext(q, t, perUnit);
     if (x) return `<div class="tl-n">🎯 ${pre}ອີກ ${fmt(x.more)} ຕຸກ ຂຶ້ນຂັ້ນ ${fmt(x.rate)} → +${fmt(x.gain)} ₭${n > 1 ? ` (+${fmt(x.gain / n)}/ຄົນ)` : ""}</div>`;
@@ -2290,7 +2290,7 @@ const T_PIC = { hh: ["jug", "🏠", "18L"], org: ["jug", "🏢", "18L"], glass: 
 const pIc = (k) => { if (k === "crates") return `<span class="ic" aria-hidden="true" style="display:grid;place-items:center;font-size:30px">📦</span>`; const [sym, badge, size] = T_PIC[k] || []; return sym ? `<span class="ic" aria-hidden="true"><svg><use href="#${sym}"/></svg>${badge ? `<i>${badge}</i>` : ""}${size ? `<em>${size}</em>` : ""}</span>` : ""; };
 const T_ERP = ["hh", "org", "glass", "m250", "pack"]; // fields ERP fills on small trucks; big trucks get only rounds
 function tCalc(e) {
-  const cfg = T.cfg, big = tVeh(e.veh)?.type === "big", lines = []; let total = 0, qty = 0;
+  const cfg = tRates(e.date), big = tVeh(e.veh)?.type === "big", lines = []; let total = 0, qty = 0;
   if (big) (e.rounds || []).forEach((q, i) => { q = num(q); if (q > 0) { const r = tTier(q, cfg.bigTiers), pl = (e.places?.[i] || "").trim(); lines.push([`ຮອບ ${i + 1}${pl ? ` (${pl})` : ""}: ${fmt(q)} ຕຸກ`, r]); total += r; qty += q; } });
   [["hh", "ຄົວເຮືອນ", cfg.hhTiers], ["org", "ອົງກອນ", cfg.orgTiers]].forEach(([k, l, t]) => { const q = num(e[k]), r = tTier(q, t); if (q > 0) { lines.push([`${l} ${fmt(q)} × ${fmt(r)}`, q * r]); total += q * r; qty += q; } });
   T_FLAT.forEach(([k, l, d]) => { const q = num(e[k]), r = num(cfg.flat?.[k] ?? d); if (q > 0) { lines.push([`${l} ${fmt(q)} × ${fmt(r)}`, q * r]); total += q * r; qty += q; } });
@@ -2394,7 +2394,8 @@ function tEntryForm(cur, onDone) {
         Object.keys(TQ).forEach((k) => { if (num(e[k]) > num(cfg.warnDaily)) w.push(`${TQ[k]} ${fmt(e[k])} ສູງກວ່າປົກກະຕິ (${fmt(cfg.warnDaily)})`); });
         if (!c.crew.length) w.push("ຍັງບໍ່ໄດ້ເລືອກທີມ — ຈະບໍ່ມີໃຜໄດ້ເງິນ");
         if ([...Object.keys(TQ).map((k) => e[k]), ...e.rounds].some((q) => num(q) > num(cfg.hardCap))) w.push(`ເກີນ ${fmt(cfg.hardCap)} — ກວດຄືນ`);
-        $("#tpv", r).innerHTML = `${tLadder(e)}${c.lines.map(([l, v]) => `<div class="row sm" style="justify-content:space-between"><span>${esc(l)}</span><span class="num">${fmt(v)}</span></div>`).join("") || `<div class="sm mut">ໃສ່ຈຳນວນເພື່ອຄິດໄລ່</div>`}
+        const spn = tSpecialNote(e.date);
+        $("#tpv", r).innerHTML = `${spn ? `<div class="warn-box">⭐ ວັນພິເສດ${spn.note ? ` (${esc(spn.note)})` : ""} — ໃຊ້ອັດຕາວັນພິເສດ</div>` : ""}${tLadder(e)}${c.lines.map(([l, v]) => `<div class="row sm" style="justify-content:space-between"><span>${esc(l)}</span><span class="num">${fmt(v)}</span></div>`).join("") || `<div class="sm mut">ໃສ່ຈຳນວນເພື່ອຄິດໄລ່</div>`}
           <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;margin-top:2px"><b>ລວມ</b><b class="num">${fmt(c.total)} ₭</b></div>
           <div class="row sm" style="justify-content:space-between"><span>ຕໍ່ຄົນ (${c.crew.length} ຄົນ${c.P && c.crew.includes(c.P.nick) ? ` · ${esc(c.P.nick)} ບໍ່ໄດ້ຍອດລາຍວັນ` : ""})</span><b class="num" style="color:var(--pri-t)">${fmt(c.per)} ₭</b></div>
           ${w.map((x) => `<div class="warn-box" style="margin-top:4px">${esc(x)}</div>`).join("")}`;
@@ -2416,11 +2417,12 @@ function tEntryForm(cur, onDone) {
         const lock = (k) => (erpLock && (k === "rd" ? big : !big && T_ERP.includes(k)) ? "disabled" : "");
         const inp = (attr, l, v, k) => `<label>${esc(l)}<input ${attr} type="text" inputmode="numeric" value="${esc(v ?? "")}" ${lock(k)} style="text-align:right;font-variant-numeric:tabular-nums"></label>`;
         $("#tqf", r).innerHTML = (big ? [0, 1, 2, 3].map((i) => `<div class="grid" style="gap:4px">${inp(`data-rd="${i}"`, `ຮອບ ${i + 1} (ຕຸກ)`, e.rounds[i], "rd")}<input data-pl="${i}" maxlength="60" placeholder="ສົ່ງທີ່ໃສ ເຊັ່ນ ສາຂາ…" value="${esc(e.places[i])}" aria-label="ສະຖານທີ່ຮອບ ${i + 1}">${inp(`data-er="${i}"`, "ຕຸກເປົ່າເກັບຄືນ", e.emptyRounds[i], "er")}</div>`) : [])
-          .concat([["hh", "ຄົວເຮືອນ", "ຕຸກ 18L"], ["org", "ອົງກອນ", "ຕຸກ 18L"], ...T_FLAT.map(([k, l, d]) => [k, l, fmt(num(cfg.flat?.[k] ?? d)) + " ₭"]), ...(crate ? [["crates", "ລັງເປົ່າ", "ເກັບຄືນຈາກລູກຄ້າ"]] : [])].map(([k, l, sub]) =>
+          .concat([["hh", "ຄົວເຮືອນ", "ຕຸກ 18L"], ["org", "ອົງກອນ", "ຕຸກ 18L"], ...T_FLAT.map(([k, l, d]) => [k, l, fmt(num(tRates(e.date).flat?.[k] ?? d)) + " ₭"]), ...(crate ? [["crates", "ລັງເປົ່າ", "ເກັບຄືນຈາກລູກຄ້າ"]] : [])].map(([k, l, sub]) =>
             `<div class="qrow">${pIc(k)}<span class="ql">${esc(l)}<small>${esc(sub)}</small></span><span class="step"><button type="button" data-st="-1" ${lock(k)} aria-label="ລົບ ${esc(l)}">−</button><input data-q="${k}" type="text" inputmode="numeric" value="${esc(e[k] ?? "")}" ${lock(k)} aria-label="${esc(l)}"><button type="button" data-st="1" ${lock(k)} aria-label="ເພີ່ມ ${esc(l)}">+</button></span></div>`)).join("");
         $$("input", $("#tqf", r)).forEach((i) => i.addEventListener("input", preview));
         $$("[data-st]", $("#tqf", r)).forEach((b) => b.onclick = () => { const i = b.parentElement.querySelector("input"); i.value = Math.max(0, num(i.value) + +b.dataset.st) || ""; i.dispatchEvent(new Event("input", { bubbles: true })); });
       };
+      $("#td", r)?.addEventListener("change", () => { read(); drawQty(); preview(); });
       $("#tv", r).addEventListener("change", () => { e.veh = val(r, "tv"); if (admin && !touched) e.crew = vehCrew(e.veh); else read(); drawCrew(); drawQty(); preview(); });
       ["ta", "tn"].forEach((id) => $("#" + id, r) && $("#" + id, r).addEventListener("input", preview));
       drawCrew(); drawQty(); preview();
@@ -2514,7 +2516,8 @@ async function tabTrucks(m) {
   $$("[data-wgrp]").forEach((c) => c.onchange = async () => {
     const n = c.dataset.wgrp, set = new Set(T.cfg.weeklyPay || []); c.checked ? set.add(n) : set.delete(n);
     c.disabled = true;
-    try { const j = await tapi("config.save", { config: { ...T.cfg, weeklyPay: [...set] } }); T.cfg = j.config; refreshTab(); } catch (x) { c.checked = !c.checked; c.disabled = false; fail(x); }
+    try { const fresh = (await tBoot(true)).cfg, ws = new Set(fresh.weeklyPay || []); c.checked ? ws.add(n) : ws.delete(n);
+      const j = await tapi("config.save", { config: { ...fresh, weeklyPay: [...ws] } }); T.cfg = j.config; refreshTab(); } catch (x) { c.checked = !c.checked; c.disabled = false; fail(x); }
   });
   $$("[data-te]").forEach((b) => b.onclick = () => tEntryForm(byId(b.dataset.te), refreshTab));
   $$("[data-tt]").forEach((b) => b.onclick = async () => {
@@ -2887,6 +2890,61 @@ async function holidayBlock(m, standalone) {
   $("#ha").onclick = async () => { try { await api("holidaySave", { date: $("#hd").value, name: $("#hn").value }); toast("ເພີ່ມແລ້ວ"); re(); } catch (e) { fail(e); } };
   $$("[data-hd]").forEach((b) => b.onclick = () => dialog({ title: "ລຶບວັນພັກ " + dmy(b.dataset.hd) + "?", danger: true, ok: "ລຶບ", onOk: async () => { await api("holidaySave", { date: b.dataset.hd, remove: true }); re(); } }));
 }
+// truck pay rates in Settings (owner 2026-12-01): normal tiers + a separate table for special days (e.g. a day off the crews work as OT).
+// Saved into the trucks config (trucks-api config.save, managers only); the server and tCalc pick the special table for the listed dates
+const tRates = (d) => { const c = T.cfg; if (!c?.special || !(c.specialDays || []).some((x) => x.date === d)) return c; const s = c.special;
+  return { ...c, hhTiers: s.hhTiers?.length ? s.hhTiers : c.hhTiers, orgTiers: s.orgTiers?.length ? s.orgTiers : c.orgTiers, bigTiers: s.bigTiers?.length ? s.bigTiers : c.bigTiers, flat: { ...c.flat, ...(s.flat || {}) } }; };
+const tSpecialNote = (d) => (T.cfg?.special && (T.cfg.specialDays || []).find((x) => x.date === d)) || null;
+const rTierRow = ([f, r]) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" min="0" inputmode="numeric" data-tf aria-label="ຕັ້ງແຕ່ (ຈຳນວນ)" value="${esc(f ?? "")}" style="flex:1;min-width:0"><input type="number" min="0" inputmode="numeric" data-tr aria-label="ກີບ" value="${esc(r ?? "")}" style="flex:1;min-width:0"><button type="button" class="sm" data-rdel aria-label="ລຶບແຖວນີ້" style="flex:none">✕</button></div>`;
+const rDayRow = (d) => `<div class="row" style="gap:6px;flex-wrap:nowrap" data-sday><label style="flex:1;min-width:0">ວັນທີ<input type="date" data-sdd value="${esc(d.date || "")}"></label><label style="flex:2;min-width:0">ໝາຍເຫດ<input maxlength="60" data-sdn value="${esc(d.note || "")}" placeholder="ເຊັ່ນ ວັນຊາດ ແລ່ນ OT"></label><button type="button" class="sm" data-rdel aria-label="ລຶບວັນນີ້" style="align-self:end">✕</button></div>`;
+async function truckRatesBlock(m) {
+  const box = $("#trate", m); if (!box) return;
+  try { await tBoot(true); } catch (e) { box.innerHTML = `<h2>🚚 ອັດຕາຄ່າຄອມລົດ</h2><div class="err-box">${esc(e.message)}</div>`; return; }
+  if (!box.isConnected) return;
+  const c = T.cfg, sp = c.special || { hhTiers: c.hhTiers, orgTiers: c.orgTiers, bigTiers: c.bigTiers, flat: { ...c.flat } };
+  const tier = (id, label, t) => `<div class="grid" style="gap:6px;align-content:start"><div class="sm" style="font-weight:600">${esc(label)}</div><div class="row xs mut" style="gap:6px;flex-wrap:nowrap"><span style="flex:1">ຕັ້ງແຕ່ (ຈຳນວນ)</span><span style="flex:1">ກີບ</span><span style="width:44px"></span></div><div data-tier="${id}" class="grid" style="gap:6px">${(t || []).map(rTierRow).join("")}</div><button type="button" class="sm" data-radd="${id}" style="justify-self:start">+ ເພີ່ມຂັ້ນ</button></div>`;
+  const flat = (pre, f) => `<div class="grid g4">${T_FLAT.map(([k, l, d]) => `<label>${esc(l)} (ກີບ/ຊິ້ນ)<input type="number" min="0" inputmode="numeric" data-flat="${pre}${k}" value="${esc(f?.[k] ?? d)}"></label>`).join("")}</div>`;
+  const set = (pre, x) => `<div class="grid g2" style="gap:16px;align-items:start">${tier(pre + "hh", "ຄົວເຮືອນ (ກີບ/ຕຸກ)", x.hhTiers)}${tier(pre + "org", "ອົງກອນ (ກີບ/ຕຸກ)", x.orgTiers)}${tier(pre + "big", "ລົດໃຫຍ່ (ກີບ/ຮອບ)", x.bigTiers)}</div>${flat(pre, x.flat)}`;
+  box.innerHTML = `<h2>🚚 ອັດຕາຄ່າຄອມລົດ</h2>
+    <div class="xs mut">ຂັ້ນ: ຂາຍໄດ້ຕັ້ງແຕ່ຈຳນວນນີ້ຂຶ້ນໄປ ໄດ້ອັດຕານີ້. ປ່ຽນອັດຕາ: ມີຜົນກັບລາຍງານທີ່ບັນທຶກ ຫຼື ແກ້ ຫຼັງກົດບັນທຶກ. ເພີ່ມ/ລຶບວັນພິເສດ: ລາຍງານລໍຖ້າອະນຸມັດຂອງວັນນັ້ນ ຄິດໄລ່ໃໝ່ທັນທີ</div>
+    <details open><summary class="b" style="cursor:pointer;min-height:44px;display:flex;align-items:center">ອັດຕາປົກກະຕິ</summary><div class="grid" style="gap:12px;margin-top:6px">${set("n-", c)}</div></details>
+    <details ${(c.specialDays || []).length ? "open" : ""}><summary class="b" style="cursor:pointer;min-height:44px;display:flex;align-items:center">⭐ ວັນພິເສດ (ເຊັ່ນ ວັນພັກທີ່ທີມແລ່ນ OT)</summary><div class="grid" style="gap:12px;margin-top:6px">
+      <div class="xs mut">ລາຍງານຂອງວັນທີລຸ່ມນີ້ ໃຊ້ອັດຕາວັນພິເສດ ແທນອັດຕາປົກກະຕິ</div>
+      <div id="spd" class="grid" style="gap:6px">${(c.specialDays || []).map(rDayRow).join("")}</div><button type="button" class="sm" id="spadd" style="justify-self:start">+ ເພີ່ມວັນພິເສດ</button>
+      <div class="sm" style="font-weight:600;margin-top:4px">ອັດຕາວັນພິເສດ</div>${set("s-", sp)}</div></details>
+    <div class="row"><span style="flex:1"></span><button id="trsv" class="pri">ບັນທຶກອັດຕາຄ່າຄອມ</button></div>`;
+  box.onclick = (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-rdel")) b.parentElement.remove();
+    else if (b.dataset.radd) $(`[data-tier="${b.dataset.radd}"]`, box).insertAdjacentHTML("beforeend", rTierRow(["", ""]));
+    else if (b.id === "spadd") $("#spd", box).insertAdjacentHTML("beforeend", rDayRow({}));
+  };
+  const tiersOf = (id, label) => {
+    const rows = $$(`[data-tier="${id}"] > div`, box).map((d) => [$("[data-tf]", d).value.trim(), $("[data-tr]", d).value.trim()]).filter(([f, r]) => f !== "" || r !== "");
+    if (rows.some(([f, r]) => f === "" || r === "" || !(+f >= 0) || !(+r >= 0))) throw new Error(`${label}: ໃສ່ຈຳນວນ ແລະ ກີບ ໃຫ້ຄົບທຸກແຖວ`);
+    if (!rows.length) throw new Error(`${label}: ຕ້ອງມີຢ່າງໜ້ອຍ 1 ຂັ້ນ`);
+    if (new Set(rows.map(([f]) => +f)).size !== rows.length) throw new Error(`${label}: ມີຂັ້ນທີ່ເລີ່ມຈຳນວນດຽວກັນ`);
+    if (Math.min(...rows.map(([f]) => +f)) > 1) throw new Error(`${label}: ຂັ້ນທຳອິດຕ້ອງເລີ່ມທີ່ 1 (ບໍ່ດັ່ງນັ້ນ ຈຳນວນໜ້ອຍກວ່າຈະໄດ້ 0 ກີບ)`);
+    return rows.map(([f, r]) => [+f, +r]).sort((a, b) => a[0] - b[0]);
+  };
+  const flatOf = (pre) => Object.fromEntries(T_FLAT.map(([k, l]) => { const v = $(`[data-flat="${pre}${k}"]`, box).value.trim(); if (v === "" || !(+v >= 0)) throw new Error(`${l}: ໃສ່ລາຄາຕໍ່ຊິ້ນ`); return [k, +v]; }));
+  $("#trsv", box).onclick = async () => {
+    try {
+      const n = { hhTiers: tiersOf("n-hh", "ຄົວເຮືອນ"), orgTiers: tiersOf("n-org", "ອົງກອນ"), bigTiers: tiersOf("n-big", "ລົດໃຫຍ່"), flat: flatOf("n-") };
+      const special = { hhTiers: tiersOf("s-hh", "ວັນພິເສດ · ຄົວເຮືອນ"), orgTiers: tiersOf("s-org", "ວັນພິເສດ · ອົງກອນ"), bigTiers: tiersOf("s-big", "ວັນພິເສດ · ລົດໃຫຍ່"), flat: flatOf("s-") };
+      const rowsD = $$("[data-sday]", box).map((d) => ({ date: $("[data-sdd]", d).value, note: $("[data-sdn]", d).value.trim(), part: $$("select", d).some((x) => x.value) }));
+      if (rowsD.some((d) => !d.date && (d.note || d.part))) throw new Error("ວັນພິເສດ: ເລືອກ ວັນ ເດືອນ ປີ ໃຫ້ຄົບ ຫຼື ລຶບແຖວນັ້ນ");
+      const days = rowsD.filter((d) => d.date).map(({ date, note }) => ({ date, note }));
+      if (new Set(days.map((d) => d.date)).size !== days.length) throw new Error("ມີວັນພິເສດຊ້ຳກັນ");
+      const fresh = (await tBoot(true)).cfg; n.flat = { ...fresh.flat, ...n.flat };
+      const j = await tapi("config.save", { config: { ...fresh, ...n, special, specialDays: days.sort((a, b) => a.date.localeCompare(b.date)) } });
+      T.cfg = j.config;
+      toast(`ບັນທຶກອັດຕາແລ້ວ${j.recalc ? ` · ຄິດໄລ່ລາຍງານລໍຖ້າອະນຸມັດໃໝ່ ${j.recalc} ລາຍການ` : ""}`);
+      if ((j.held || []).length) dialog({ title: "ລາຍງານທີ່ອະນຸມັດແລ້ວ ບໍ່ໄດ້ປ່ຽນ", ok: "", cancel: "ປິດ", body: `<p>ລາຍງານເຫຼົ່ານີ້ຢູ່ໃນວັນພິເສດທີ່ປ່ຽນ ແຕ່ອະນຸມັດແລ້ວ ຈຶ່ງບໍ່ໄດ້ຄິດໄລ່ໃໝ່ເອງ. ຖ້າຢາກໃຫ້ໃຊ້ອັດຕາໃໝ່ ໃຫ້ຜູ້ຈັດການເປີດລາຍງານນັ້ນໃນແຖບລົດ ແລ້ວບັນທຶກອີກຄັ້ງ:</p><ul>${j.held.map((id) => `<li>${esc(dmy(id.slice(0, 10)))} · ${esc(id.slice(11))}</li>`).join("")}</ul>` });
+      truckRatesBlock(m);
+    } catch (e) { fail(e); }
+  };
+}
 async function tabSettings(m) {
   const j = await api("settingsGet"); const s = j.settings; S.cache.settings = s; const R = s.rates;
   const rate = (k, l, step = 1) => `<label>${esc(l)}<input type="number" step="${step}" data-rate="${k}" value="${esc(R[k])}"></label>`;
@@ -2906,6 +2964,7 @@ async function tabSettings(m) {
       <label>ພະແນກ (ແຍກແຖວ)<textarea id="s_dp">${esc(s.depts.join("\n"))}</textarea></label><label>ຕຳແໜ່ງ (ແຍກແຖວ)<textarea id="s_ps">${esc(s.positions.join("\n"))}</textarea></label>
       <h3>ປະເພດລາ</h3><div class="tw"><table><thead><tr><th>ລະຫັດ</th><th>ຊື່</th><th>ໂຄວຕາ/ປີ</th><th>ສີ</th><th>ຮັບເງິນເດືອນ</th><th>ເປີດໃຊ້</th><th></th></tr></thead><tbody id="ltb">${s.leaveTypes.map(ltRow).join("")}</tbody></table></div>
       <div class="row"><button id="lta">+ ເພີ່ມປະເພດລາ</button><span style="flex:1"></span><button id="ssv" class="pri">ບັນທຶກການຕັ້ງຄ່າ</button></div></section>
+    <section class="card grid" id="trate" style="gap:10px"><h2>🚚 ອັດຕາຄ່າຄອມລົດ</h2><div class="sm mut">ກຳລັງໂຫຼດ…</div></section>
     <section class="card grid" style="gap:10px"><h2>ບັນຊີ HR</h2><div class="row"><button id="cpw">ປ່ຽນລະຫັດແອດມິນ</button><button id="spw">${j.staffEnabled ? "ປ່ຽນລະຫັດ" : "ເປີດ"} ພະນັກງານ HR (hr_staff)</button>${j.staffEnabled ? `<button id="sdis">ປິດ hr_staff</button>` : ""}</div>
       <div class="mut xs">hr_staff ເຫັນ/ແກ້ການສະແກນ ແລະ ການລາ ແຕ່ບໍ່ເຫັນເງິນເດືອນ ແລະ ເລກບັນຊີ</div></section>
     <section class="card grid" style="gap:10px"><h2>ສຳຮອງ ແລະ audit</h2><div class="warn-box">ແຜນຟຣີຂອງ Supabase ບໍ່ມີໄຟລ໌ສຳຮອງໃຫ້ດາວໂຫຼດ — ກົດສົ່ງອອກທຸກທ້າຍເດືອນ. ໄຟລ໌ມີເງິນເດືອນ ແລະ ເລກບັນຊີ: ເກັບໄວ້ໃນບ່ອນປອດໄພ ຫ້າມອັບໂຫຼດຂຶ້ນບ່ອນໃດ.</div>
@@ -2913,6 +2972,7 @@ async function tabSettings(m) {
   </div>`;
   await holidayBlock(m, false);
   if (!m.isConnected) return;
+  truckRatesBlock(m);
   const bindLt = () => $$("[data-ltdel]").forEach((b) => b.onclick = () => b.closest("tr").remove());
   bindLt();
   $("#lta").onclick = () => { $("#ltb").insertAdjacentHTML("beforeend", ltRow({ k: "", name: "", quota: 0, color: "#5B6B70", paid: true, active: true })); bindLt(); };
