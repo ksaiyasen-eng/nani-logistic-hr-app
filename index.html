@@ -1278,7 +1278,7 @@ function renderShell() {
   const depts = [...new Set((S.cache.emps || []).map((e) => (e.dept || "").trim()).filter(Boolean))];
   const label = Object.fromEntries(tabs), btn = (k) => `<button type="button" data-tab="${k}" data-label="${esc(label[k])}" ${k === S.tab ? 'aria-current="page"' : ""}>${navIcon(k)}<span class="nl">${esc(label[k])}</span></button>`;
   const placed = TAB_GROUPS.flatMap((g) => g[1]), extra = tabs.map((t) => t[0]).filter((k) => !placed.includes(k)); // a tab missing from the groups still shows
-  let shut = []; try { shut = JSON.parse(LS.get("hr_navc") || "[]"); } catch {}
+  let shut = []; try { shut = JSON.parse(LS.get("hr_navc") || "[]"); } catch {} if (!Array.isArray(shut)) shut = [];
   const chev = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   const nav = TAB_GROUPS.map(([g, ks]) => { const own = ks.filter((k) => label[k]); if (!own.length) return ""; if (!g) return own.map(btn).join("");
     const open = !shut.includes(g) || own.includes(S.tab);
@@ -1298,7 +1298,7 @@ function renderShell() {
   $$("[data-grp]").forEach((b) => b.onclick = () => {
     const open = b.getAttribute("aria-expanded") !== "true", g = b.dataset.grp;
     b.setAttribute("aria-expanded", String(open)); b.nextElementSibling.hidden = !open;
-    let shut = []; try { shut = JSON.parse(LS.get("hr_navc") || "[]"); } catch {}
+    let shut = []; try { shut = JSON.parse(LS.get("hr_navc") || "[]"); } catch {} if (!Array.isArray(shut)) shut = [];
     LS.set("hr_navc", JSON.stringify(open ? shut.filter((x) => x !== g) : [...new Set([...shut, g])]));
   });
   document.addEventListener("click", navAway); document.addEventListener("keydown", navAway);
@@ -2893,7 +2893,7 @@ async function holidayBlock(m, standalone) {
     <div class="row"><input type="date" id="hd" style="width:auto"><input id="hn" placeholder="ຊື່ວັນພັກ" style="max-width:280px"><button id="ha" class="pri">ເພີ່ມ</button></div>
     ${j.rows.length ? `<div class="tw"><table><tbody>${j.rows.map((h) => `<tr><td class="num" style="width:110px">${esc(dmy(h.date))}</td><td>${esc(h.name)}</td><td style="width:80px"><button class="sm" data-hd="${esc(h.date)}">ລຶບ</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="warn-box">ຍັງບໍ່ມີວັນພັກ</div>`}</section>`;
   if (standalone) m.innerHTML = html; else (m.querySelector(":scope > .grid") || m).insertAdjacentHTML("beforeend", html); // inside the settings grid so it gets the same spacing
-  const re = () => standalone ? renderTab() : m.isConnected && tabSettings(m);
+  const re = () => standalone ? renderTab() : m.isConnected && (ratesDirty() ? toast("ວັນພັກບັນທຶກແລ້ວ — ໜ້າຈະໂຫຼດໃໝ່ຫຼັງບັນທຶກອັດຕາຄ່າຄອມ") : tabSettings(m));
   $("#ha").onclick = async () => { try { await api("holidaySave", { date: $("#hd").value, name: $("#hn").value }); toast("ເພີ່ມແລ້ວ"); re(); } catch (e) { fail(e); } };
   $$("[data-hd]").forEach((b) => b.onclick = () => dialog({ title: "ລຶບວັນພັກ " + dmy(b.dataset.hd) + "?", danger: true, ok: "ລຶບ", onOk: async () => { await api("holidaySave", { date: b.dataset.hd, remove: true }); re(); } }));
 }
@@ -2904,6 +2904,14 @@ const tRates = (d) => { const c = T.cfg; if (!c?.special || !(c.specialDays || [
 const tSpecialNote = (d) => (T.cfg?.special && (T.cfg.specialDays || []).find((x) => x.date === d)) || null;
 const rTierRow = ([f, r]) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" min="0" inputmode="numeric" data-tf aria-label="ຕັ້ງແຕ່ (ຈຳນວນ)" value="${esc(f ?? "")}" style="flex:1;min-width:0"><input type="number" min="0" inputmode="numeric" data-tr aria-label="ກີບ" value="${esc(r ?? "")}" style="flex:1;min-width:0"><button type="button" class="sm" data-rdel aria-label="ລຶບແຖວນີ້" style="flex:none">✕</button></div>`;
 const rDayRow = (d) => `<div class="row" style="gap:6px;flex-wrap:nowrap" data-sday><label style="flex:1;min-width:0">ວັນທີ<input type="date" data-sdd value="${esc(d.date || "")}"></label><label style="flex:2;min-width:0">ໝາຍເຫດ<input maxlength="60" data-sdn value="${esc(d.note || "")}" placeholder="ເຊັ່ນ ວັນຊາດ ແລ່ນ OT"></label><button type="button" class="sm" data-rdel aria-label="ລຶບວັນນີ້" style="align-self:end">✕</button></div>`;
+// true (and shows why) when the truck-rate block has edits not saved yet
+function ratesDirty() {
+  const box = $("#trate"); if (!box?.dataset.dirty) return false;
+  const fb = box.closest(".fold-b"); if (fb?.hidden) { fb.hidden = false; fb.previousElementSibling?.querySelector(".fold-h")?.setAttribute("aria-expanded", "true"); }
+  box.scrollIntoView({ block: "center" });
+  fail(new Error("ມີການແກ້ອັດຕາຄ່າຄອມ / ວັນພິເສດ ທີ່ຍັງບໍ່ໄດ້ບັນທຶກ — ກົດ \"ບັນທຶກອັດຕາຄ່າຄອມ\" ກ່ອນ"));
+  return true;
+}
 async function truckRatesBlock(m) {
   const box = $("#trate", m); if (!box) return;
   const was = $$("details", box).map((d) => d.open); // keep open parts open after a save re-draws the block
@@ -2915,7 +2923,7 @@ async function truckRatesBlock(m) {
   const set = (pre, x) => `<div class="grid g2" style="gap:16px;align-items:start">${tier(pre + "hh", "ຄົວເຮືອນ (ກີບ/ຕຸກ)", x.hhTiers)}${tier(pre + "org", "ອົງກອນ (ກີບ/ຕຸກ)", x.orgTiers)}${tier(pre + "big", "ລົດໃຫຍ່ (ກີບ/ຮອບ)", x.bigTiers)}</div>${flat(pre, x.flat)}`;
   const next = (c.specialDays || []).map((x) => x.date).filter((d) => d >= curDate()).sort()[0];
   box.innerHTML = `
-    <div class="xs mut">ຂັ້ນ: ຂາຍໄດ້ຕັ້ງແຕ່ຈຳນວນນີ້ຂຶ້ນໄປ ໄດ້ອັດຕານີ້. ປ່ຽນອັດຕາ: ມີຜົນກັບລາຍງານທີ່ບັນທຶກ ຫຼື ແກ້ ຫຼັງກົດບັນທຶກ. ເພີ່ມ/ລຶບວັນພິເສດ: ລາຍງານລໍຖ້າອະນຸມັດຂອງວັນນັ້ນ ຄິດໄລ່ໃໝ່ທັນທີ</div>
+    <div class="xs mut">ຂັ້ນ: ຂາຍໄດ້ຕັ້ງແຕ່ຈຳນວນນີ້ຂຶ້ນໄປ ໄດ້ອັດຕານີ້. ປ່ຽນອັດຕາ: ມີຜົນກັບລາຍງານທີ່ບັນທຶກ ຫຼື ແກ້ ຫຼັງກົດບັນທຶກ. ເພີ່ມ/ລຶບວັນພິເສດ ຫຼື ແກ້ອັດຕາວັນພິເສດ: ລາຍງານລໍຖ້າອະນຸມັດຂອງວັນພິເສດທີ່ກ່ຽວຂ້ອງ ຄິດໄລ່ໃໝ່ທັນທີ (ທີ່ອະນຸມັດແລ້ວບໍ່ປ່ຽນ)</div>
     <details><summary class="b" style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">ອັດຕາປົກກະຕິ <span class="xs mut" style="font-weight:400">ຄົວເຮືອນ ${(c.hhTiers || []).length} ຂັ້ນ · ອົງກອນ ${(c.orgTiers || []).length} ຂັ້ນ · ລົດໃຫຍ່ ${(c.bigTiers || []).length} ຂັ້ນ</span>${FOLD_CHEV}</summary><div class="grid" style="gap:12px;margin-top:6px">${set("n-", c)}</div></details>
     <details><summary class="b" style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">⭐ ວັນພິເສດ <span class="xs mut" style="font-weight:400">${(c.specialDays || []).length ? `${c.specialDays.length} ວັນ${next ? ` · ຕໍ່ໄປ ${esc(dmy(next))}` : ""}` : "ຍັງບໍ່ມີ — ເຊັ່ນ ວັນພັກທີ່ທີມແລ່ນ OT"}</span>${FOLD_CHEV}</summary><div class="grid" style="gap:12px;margin-top:6px">
       <div class="xs mut">ລາຍງານຂອງວັນທີລຸ່ມນີ້ ໃຊ້ອັດຕາວັນພິເສດ ແທນອັດຕາປົກກະຕິ</div>
@@ -2923,8 +2931,14 @@ async function truckRatesBlock(m) {
       <div class="sm" style="font-weight:600;margin-top:4px">ອັດຕາວັນພິເສດ</div>${set("s-", sp)}</div></details>
     <div class="row"><span style="flex:1"></span><button id="trsv" class="pri">ບັນທຶກອັດຕາຄ່າຄອມ</button></div>`;
   $$("details", box).forEach((d, i) => { if (was[i]) d.open = true; });
+  box.dataset.dirty = "";
+  // the config this form was built from: a save is refused if someone else changed the rates or special days meanwhile
+  const pick = (x) => JSON.stringify([x.hhTiers, x.orgTiers, x.bigTiers, x.flat, x.special || null, x.specialDays || []]);
+  box.dataset.base = pick(c);
+  box.oninput = () => { box.dataset.dirty = "1"; };
   box.onclick = (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.radd || b.id === "spadd" || b.hasAttribute("data-rdel")) box.dataset.dirty = "1";
     if (b.hasAttribute("data-rdel")) b.parentElement.remove();
     else if (b.dataset.radd) $(`[data-tier="${b.dataset.radd}"]`, box).insertAdjacentHTML("beforeend", rTierRow(["", ""]));
     else if (b.id === "spadd") $("#spd", box).insertAdjacentHTML("beforeend", rDayRow({}));
@@ -2947,6 +2961,7 @@ async function truckRatesBlock(m) {
       const days = rowsD.filter((d) => d.date).map(({ date, note }) => ({ date, note }));
       if (new Set(days.map((d) => d.date)).size !== days.length) throw new Error("ມີວັນພິເສດຊ້ຳກັນ");
       const fresh = (await tBoot(true)).cfg; n.flat = { ...fresh.flat, ...n.flat };
+      if (pick(fresh) !== box.dataset.base) { truckRatesBlock(m); throw new Error("ມີຄົນອື່ນປ່ຽນອັດຕາ ຫຼື ວັນພິເສດ ກ່ອນໜ້ານີ້ — ໂຫຼດຂໍ້ມູນໃໝ່ແລ້ວ, ກວດ ແລະ ແກ້ອີກຄັ້ງ");}
       const j = await tapi("config.save", { config: { ...fresh, ...n, special, specialDays: days.sort((a, b) => a.date.localeCompare(b.date)) } });
       T.cfg = j.config;
       toast(`ບັນທຶກອັດຕາແລ້ວ${j.recalc ? ` · ຄິດໄລ່ລາຍງານລໍຖ້າອະນຸມັດໃໝ່ ${j.recalc} ລາຍການ` : ""}`);
@@ -2958,14 +2973,14 @@ async function truckRatesBlock(m) {
 const FOLD_CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
 // turns each Settings card (h2) and its h3 groups into folding parts; everything starts folded unless it was opened before on this device
 function foldCards(m) {
-  let open = []; try { open = JSON.parse(LS.get("hr_setf") || "[]"); } catch {}
+  let open = []; try { open = JSON.parse(LS.get("hr_setf") || "[]"); } catch {} if (!Array.isArray(open)) open = [];
   const make = (head, key, lv) => {
     const on = open.includes(key), b = document.createElement("button"), body = document.createElement("div");
     b.type = "button"; b.className = "fold-h lv" + lv; b.setAttribute("aria-expanded", String(on)); b.innerHTML = `<span>${head.innerHTML}</span>${FOLD_CHEV}`;
     body.className = "grid fold-b"; body.style.gap = "10px"; body.hidden = !on;
     head.replaceChildren(b); head.after(body);
     b.onclick = () => { const o = body.hidden; body.hidden = !o; b.setAttribute("aria-expanded", String(o));
-      let cur = []; try { cur = JSON.parse(LS.get("hr_setf") || "[]"); } catch {}
+      let cur = []; try { cur = JSON.parse(LS.get("hr_setf") || "[]"); } catch {} if (!Array.isArray(cur)) cur = [];
       LS.set("hr_setf", JSON.stringify(o ? [...new Set([...cur, key])] : cur.filter((x) => x !== key))); };
     return body;
   };
@@ -3012,7 +3027,9 @@ async function tabSettings(m) {
   await holidayBlock(m, false);
   if (!m.isConnected) return;
   foldCards(m);
-  truckRatesBlock(m);
+  const tfb = $("#trate", m)?.closest(".fold-b");
+  if (tfb?.hidden) tfb.previousElementSibling?.querySelector(".fold-h")?.addEventListener("click", () => truckRatesBlock(m), { once: true });
+  else truckRatesBlock(m);
   const bindLt = () => $$("[data-ltdel]").forEach((b) => b.onclick = () => b.closest("tr").remove());
   bindLt();
   $("#lta").onclick = () => { $("#ltb").insertAdjacentHTML("beforeend", ltRow({ k: "", name: "", quota: 0, color: "#5B6B70", paid: true, active: true })); bindLt(); };
@@ -3028,6 +3045,7 @@ async function tabSettings(m) {
   bindSites();
   $("#s_add").onclick = () => { $("#sites").insertAdjacentHTML("beforeend", siteRow({ radius: 100 })); bindSites(); $$("[data-sname]").pop().focus(); };
   $("#ssv").onclick = async () => {
+    if (ratesDirty()) return;
     try {
       const sites = $$("[data-site]").map((row) => ({ id: row.dataset.site, name: $("[data-sname]", row).value.trim(), lat: $("[data-sla]", row).value.trim(), lng: $("[data-slo]", row).value.trim(), radius: num($("[data-sra]", row).value) || 100 }));
       for (const x of sites) {
@@ -3046,9 +3064,9 @@ async function tabSettings(m) {
   };
   $("#cpw").onclick = () => dialog({ title: "ປ່ຽນລະຫັດແອດມິນ", ok: "ປ່ຽນ", body: `<div class="grid" style="gap:10px"><label>ລະຫັດປັດຈຸບັນ<input type="password" id="c0"></label><label>ລະຫັດໃໝ່ (≥10)<input type="password" id="c1"></label><label>ຢືນຢັນ<input type="password" id="c2"></label></div>`,
     onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດໃໝ່ບໍ່ກົງກັນ"); const x = await api("setPassword", { role: "admin", current: $("#c0", r).value, password: $("#c1", r).value }); S.token = x.token; SS.set("hr_tok", JSON.stringify({ t: x.token, r: "admin" })); toast("ປ່ຽນແລ້ວ — ເຄື່ອງອື່ນຈະຖືກອອກຈາກລະບົບ"); } });
-  $("#spw").onclick = () => dialog({ title: "ລະຫັດ hr_staff", ok: "ບັນທຶກ", body: `<div class="grid" style="gap:10px"><label>ລະຫັດໃໝ່ (≥10)<input type="password" id="c1"></label><label>ຢືນຢັນ<input type="password" id="c2"></label><div class="mut xs">ແຈ້ງລະຫັດໃຫ້ຜູ້ໃຊ້ດ້ວຍຕົນເອງ</div></div>`,
+  $("#spw").onclick = () => !ratesDirty() && dialog({ title: "ລະຫັດ hr_staff", ok: "ບັນທຶກ", body: `<div class="grid" style="gap:10px"><label>ລະຫັດໃໝ່ (≥10)<input type="password" id="c1"></label><label>ຢືນຢັນ<input type="password" id="c2"></label><div class="mut xs">ແຈ້ງລະຫັດໃຫ້ຜູ້ໃຊ້ດ້ວຍຕົນເອງ</div></div>`,
     onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດບໍ່ກົງກັນ"); await api("setPassword", { role: "staff", password: $("#c1", r).value }); toast("ບັນທຶກແລ້ວ"); renderTab(); } });
-  $("#sdis") && ($("#sdis").onclick = () => dialog({ title: "ປິດ hr_staff?", danger: true, ok: "ປິດ", onOk: async () => { await api("setPassword", { role: "staff", disable: true }); renderTab(); } }));
+  $("#sdis") && ($("#sdis").onclick = () => !ratesDirty() && dialog({ title: "ປິດ hr_staff?", danger: true, ok: "ປິດ", onOk: async () => { await api("setPassword", { role: "staff", disable: true }); renderTab(); } }));
   $("#bk").onclick = () => dialog({ title: "ສົ່ງອອກສຳຮອງ", ok: "ດາວໂຫຼດ", body: `<div class="warn-box">ໄຟລ໌ນີ້ບໍ່ໄດ້ເຂົ້າລະຫັດ ມີເງິນເດືອນ ແລະ ເລກບັນຊີທັງໝົດ. ຫ້າມສົ່ງທາງແຊັດ/ອີເມວ/GitHub.</div>`,
     onOk: async () => { const x = await api("backupExport"); const b = new Blob([JSON.stringify(x.backup)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `nani-hr-backup-${curDate()}.json`; a.click(); } });
   $("#al").onclick = async () => { try { const x = await api("auditLog", { limit: 300 }); $("#alv").innerHTML = `<div class="tw" style="max-height:420px"><table><thead><tr><th>ເວລາ</th><th>ຜູ້ເຮັດ</th><th>ການກະທຳ</th><th>ພະນັກງານ</th><th>ເດືອນ</th><th>ຊ່ອງ</th><th>ເກົ່າ → ໃໝ່</th></tr></thead><tbody>${x.rows.map((a) => `<tr><td class="num">${esc(fmtDT(a.at))}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${esc(a.name || "")}</td><td>${esc(a.month || "")}</td><td>${esc(a.field || "")}</td><td class="xs">${a.field ? esc(a.old) + " → " + esc(a.new) : esc(a.detail ? JSON.stringify(a.detail) : "")}</td></tr>`).join("")}</tbody></table></div>`; } catch (e) { fail(e); } };
