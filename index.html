@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://sfwsedtxdlummiqblufq.supabase.co https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob: https://sfwsedtxdlummiqblufq.supabase.co; frame-src https://sfwsedtxdlummiqblufq.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://sfwsedtxdlummiqblufq.supabase.co https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob: https://sfwsedtxdlummiqblufq.supabase.co; frame-src https://sfwsedtxdlummiqblufq.supabase.co; base-uri 'none'; form-action 'none'">
 <title>nani logistic HR</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="img/icon-192.png">
@@ -172,6 +172,23 @@ details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::
 .doc .wm{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;color:rgba(180,84,47,.14);transform:rotate(-22deg);pointer-events:none;font-weight:700}
 .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px;text-align:center}
 .sig div{border-top:1px dotted #000;padding-top:6px;min-height:60px}
+/* employee card, 54 × 85.6 mm portrait (owner 2026-12-01); fixed colours so it prints the same in dark mode */
+.idc{width:54mm;height:85.6mm;border-radius:3mm;overflow:hidden;background:#fff;color:#1B2333;font-family:'Noto Sans Lao',sans-serif;display:flex;flex-direction:column;align-items:center;box-shadow:0 0 0 .25mm #c9c9c9;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:center}
+.idc-top{align-self:stretch;background:#17191E;color:#fff;height:19mm;display:flex;align-items:center;justify-content:center;gap:2mm;font-weight:600;font-size:3.6mm;padding-bottom:5mm}
+.idc-top img{width:9mm;height:9mm}
+.idc-pic{width:25mm;height:31mm;margin-top:-6mm;border:.8mm solid #EF6229;border-radius:2.5mm;object-fit:cover;background:#EEF0F3;display:grid;place-items:center;font-size:12mm;font-weight:600;color:#9AA3AE;flex:none}
+.idc-nm{font-size:3.7mm;font-weight:600;line-height:1.25;margin-top:2.2mm;padding:0 3mm;max-height:9.4mm;overflow:hidden}
+.idc-ps{font-size:2.9mm;font-weight:600;color:#C2410C;margin-top:.6mm;padding:0 3mm}
+.idc-dp{font-size:2.5mm;color:#5B6470;padding:0 3mm;line-height:1.3}
+.idc-ft{margin-top:auto;align-self:stretch;display:flex;align-items:flex-end;justify-content:space-between;padding:0 3mm 2.6mm;text-align:left}
+.idc-cd{font-size:2.9mm;font-weight:600;letter-spacing:.1mm}.idc-cd small{display:block;font-size:2.2mm;font-weight:400;color:#5B6470}
+.idc-qr{width:15mm;height:15mm}.idc-qr svg{width:100%;height:100%;display:block}
+.idc-bk{padding:3.5mm 4mm;font-size:2.7mm;line-height:1.45;white-space:pre-wrap;text-align:left;align-self:stretch;overflow:hidden;flex:1}
+.idc-bar{align-self:stretch;height:2mm;background:#EF6229;flex:none}
+.idc-pair{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;zoom:1.4}
+@media (max-width:600px){.idc-pair{zoom:1.2}}
+.idsheet{display:grid;grid-template-columns:repeat(3,54mm);gap:3mm;justify-content:center;align-content:start}
+.idsheet .gap{width:54mm;height:85.6mm}
 @media print{body{background:#fff}#app,#toast,#dlg{display:none!important}#print{display:block}.pb{page-break-after:always}@page{size:A4;margin:14mm}}
 @media (pointer:coarse){button.sm{min-height:44px;padding:0 14px}.dsel{display:flex;gap:6px;min-width:0}.dsel select{width:auto;flex:1 1 0;min-width:64px;padding:8px}.dsel.bad select{border-color:var(--acc)}
 .fsel{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -551,11 +568,11 @@ function myAttDialog(m) {
 }
 // rarely used actions live behind one menu so the header stays calm on a phone
 function empMenu() {
-  const items = [["pushDialog", "🔔", "ແຈ້ງເຕືອນເທິງມືຖື"], ["tgLinkDialog", "💬", "ເຊື່ອມ Telegram"], ["profileForm", "👤", "ຂໍ້ມູນສ່ວນຕົວ ແລະ ຮູບ"], ["changePinDialog", "🔑", "ປ່ຽນ PIN"], ["manualDialog", "📖", "ຄູ່ມື"], ["logout", "🚪", "ອອກຈາກລະບົບ"]];
+  const items = [["pushDialog", "🔔", "ແຈ້ງເຕືອນເທິງມືຖື"], ["tgLinkDialog", "💬", "ເຊື່ອມ Telegram"], ["profileForm", "👤", "ຂໍ້ມູນສ່ວນຕົວ ແລະ ຮູບ"], ["myCardDialog", "🪪", "ບັດພະນັກງານຂອງຂ້ອຍ"], ["changePinDialog", "🔑", "ປ່ຽນ PIN"], ["manualDialog", "📖", "ຄູ່ມື"], ["logout", "🚪", "ອອກຈາກລະບົບ"]];
   dialog({ title: "ເມນູ", ok: "", cancel: "ປິດ", body: `<div class="grid" style="gap:8px">${items.map(([k, i, t]) => `<button data-mi="${k}" style="justify-content:flex-start;min-height:48px;font-size:16px;text-align:left"><span aria-hidden="true">${i}</span> ${t}</button>`).join("")}</div>`,
     onOpen: (r, close) => $$("[data-mi]", r).forEach((b) => b.onclick = () => { close(); const k = b.dataset.mi;
       if (k === "logout") dialog({ title: "ອອກຈາກລະບົບ?", body: `<p class="mut">ຄັ້ງຕໍ່ໄປຕ້ອງໃສ່ລະຫັດ ແລະ PIN ໃໝ່</p>`, ok: "ອອກຈາກລະບົບ", onOk: () => logout() });
-      else ({ pushDialog, tgLinkDialog, profileForm, changePinDialog, manualDialog })[k](); }) });
+      else ({ pushDialog, tgLinkDialog, profileForm, myCardDialog, changePinDialog, manualDialog })[k](); }) });
 }
 function changePinDialog() {
   const f = (id, lab, ac) => `<label>${lab}<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="${ac}" required></label>`;
@@ -712,10 +729,48 @@ async function photoData(file) {
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.82);
 }
+// card photo (owner 2026-12-01): cut the person out on this phone with Google MediaPipe (vendor/mediapipe, nothing leaves the device),
+// put a plain ID-photo background behind and crop 4:5 around the head and shoulders
+let segmenterP = null;
+const getSegmenter = () => segmenterP ||= (async () => {
+  const { FilesetResolver, ImageSegmenter } = await import("./vendor/mediapipe/vision_bundle.mjs");
+  const files = await FilesetResolver.forVisionTasks(new URL("vendor/mediapipe", location.href).href);
+  return ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: "vendor/mediapipe/selfie_segmenter.tflite" }, runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false });
+})().catch((e) => { segmenterP = null; throw e; });
+const PHOTO_BG = { blue: "#3B78C3", white: "#FFFFFF" };
+async function cardPhoto(file, bg) {
+  const img = await createImageBitmap(file).catch(() => { throw new Error("ເປີດຮູບນີ້ບໍ່ໄດ້ — ເລືອກຮູບ JPG ຫຼື PNG"); });
+  const k = Math.min(1, 640 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+  const src = document.createElement("canvas"); src.width = w; src.height = h;
+  const sx = src.getContext("2d"); sx.drawImage(img, 0, 0, w, h);
+  const seg = await Promise.race([getSegmenter(), new Promise((_, no) => setTimeout(() => no(new Error("ໂຫຼດເຄື່ອງມືແຕ່ງຮູບບໍ່ທັນ")), 45000))]);
+  const res = seg.segment(src), m0 = res.confidenceMasks[0];
+  if (m0.width !== w || m0.height !== h) { res.close?.(); throw new Error("ແຕ່ງຮູບບໍ່ໄດ້"); }
+  const mask = m0.getAsFloat32Array();
+  res.close?.();
+  // person box from the mask; no person found → keep the whole picture
+  let top = h, left = w, right = 0, bottom = 0;
+  const minRow = Math.max(3, w * 0.03);
+  for (let y = 0; y < h; y++) { let n = 0, a = -1, b = -1; for (let x = 0; x < w; x++) if (mask[y * w + x] > 0.5) { n++; if (a < 0) a = x; b = x; }
+    if (n >= minRow) { if (y < top) top = y; bottom = y; if (a < left) left = a; if (b > right) right = b; } }
+  if (right <= left) throw new Error("ບໍ່ພົບຄົນໃນຮູບ — ຖ່າຍໜ້າກົງ ເຫັນໜ້າ ແລະ ບ່າ");
+  const px = sx.getImageData(0, 0, w, h), d = px.data, [br, bgc, bb] = [1, 3, 5].map((i) => parseInt(PHOTO_BG[bg].slice(i, i + 2), 16));
+  for (let i = 0; i < w * h; i++) { const a = Math.min(1, Math.max(0, (mask[i] - 0.3) / 0.4)); d[i * 4] = d[i * 4] * a + br * (1 - a); d[i * 4 + 1] = d[i * 4 + 1] * a + bgc * (1 - a); d[i * 4 + 2] = d[i * 4 + 2] * a + bb * (1 - a); }
+  sx.putImageData(px, 0, 0);
+  // 4:5 crop sized from the head: widest mask row in the top 12% of the person, frame ≈ 2.4 head widths, head top 10% from the top
+  let headW = 0, hl = 0, hr = 0;
+  for (let y = top; y <= top + (bottom - top) * 0.12; y++) { let a = -1, b = -1; for (let x = 0; x < w; x++) if (mask[y * w + x] > 0.5) { if (a < 0) a = x; b = x; } if (b - a > headW) { headW = b - a; hl = a; hr = b; } }
+  const cw = Math.min(w, Math.max(60, headW * 2.4), h / 1.25), ch = cw * 1.25;
+  const cx = headW ? (hl + hr) / 2 : (left + right) / 2, x0 = Math.min(Math.max(0, cx - cw / 2), w - cw), y0 = Math.min(Math.max(0, top - ch * 0.1), Math.max(0, h - ch));
+  const out = document.createElement("canvas"); out.width = 256; out.height = 320;
+  const o = out.getContext("2d"); o.fillStyle = PHOTO_BG[bg]; o.fillRect(0, 0, 256, 320);
+  o.drawImage(src, x0, y0, cw, Math.min(ch, h - y0), 0, 0, 256, Math.min(ch, h - y0) / ch * 320);
+  return out.toDataURL("image/jpeg", 0.85);
+}
 async function profileForm() {
   let j; try { j = await api("myProfile"); } catch (e) { return fail(e); }
   const p = j.profile || {}, name = S.me.emp.name;
-  let photo; // undefined = ບໍ່ປ່ຽນ, null = ລຶບ, string = ຮູບໃໝ່
+  let photo, pending = null; // photo: undefined = ບໍ່ປ່ຽນ, null = ລຶບ, string = ຮູບໃໝ່; pending = the photo edit still running
   const field = ([k, label, t]) => `<label${t === "area" || k === "id_no" ? ` style="grid-column:1/-1"` : ""}>${esc(label)}${
     t === "area" ? `<textarea id="pf_${k}" maxlength="300">${esc(p[k])}</textarea>`
     : t === "blood" ? `<select id="pf_${k}">${["", "A", "B", "AB", "O"].map((o) => `<option ${o === (p[k] || "") ? "selected" : ""}>${o}</option>`).join("")}</select>`
@@ -724,13 +779,33 @@ async function profileForm() {
     <div class="row" style="gap:14px"><div id="pf_av">${avatar(j.photo, name, 88)}</div>
       <div class="grid" style="gap:6px"><label class="b" style="color:var(--ink)">ຮູບພາບ<input id="pf_file" type="file" accept="image/*"></label>
       ${j.photo ? `<button type="button" class="sm" id="pf_del">ລຶບຮູບ</button>` : ""}</div></div>
+    <div id="pf_bgr" class="grid" style="gap:6px" hidden><div class="row" style="gap:6px">ພື້ນຫຼັງ: <button type="button" class="sm" data-bg="blue">ຟ້າ</button><button type="button" class="sm" data-bg="white">ຂາວ</button><button type="button" class="sm" data-bg="orig">ຮູບເດີມ</button></div><div id="pf_bgm" class="xs mut" aria-live="polite"></div></div>
+    <div class="xs mut">ຮູບບັດ: ຖ່າຍໜ້າກົງ ເຫັນໜ້າ ແລະ ບ່າ, ແສງສະຫວ່າງ, ໃສ່ເສື້ອສຸພາບ — ແອັບຈະປ່ຽນພື້ນຫຼັງ ແລະ ຕັດຂອບໃຫ້ໃນເຄື່ອງທ່ານ (ບໍ່ສົ່ງຮູບອອກໄປໃສ)</div>
     <div class="grid g2">${PF.map(field).join("")}</div>
     <div class="xs mut">ຂໍ້ມູນນີ້ເຫັນສະເພາະທ່ານ ແລະ HR/ແອດມິນ</div></div>`,
     onOpen: (r) => {
-      $("#pf_file", r).onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { photo = await photoData(f); $("#pf_av", r).innerHTML = avatar(photo, name, 88); } catch (e) { fail(e); } };
-      if ($("#pf_del", r)) $("#pf_del", r).onclick = () => { photo = null; $("#pf_av", r).innerHTML = avatar(null, name, 88); };
+      let file = null, seq = 0;
+      const apply = (bg) => {
+        if (!file) return;
+        const my = ++seq, f = file;
+        $$("[data-bg]", r).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.bg === bg)));
+        $("#pf_bgm", r).textContent = bg === "orig" ? "" : "ກຳລັງແຕ່ງຮູບ… (ຄັ້ງທຳອິດໂຫຼດປະມານ 10 MB)";
+        pending = (async () => {
+          let out, msg = "";
+          try { out = bg === "orig" ? await photoData(f) : await cardPhoto(f, bg); }
+          catch (e) { out = await photoData(f).catch(() => undefined); msg = (e.message || "ແຕ່ງຮູບບໍ່ໄດ້") + (out ? " — ໃຊ້ຮູບເດີມແທນ" : ""); }
+          if (my !== seq) return; // a newer pick, background or delete came in meanwhile
+          if (out !== undefined) photo = out;
+          $("#pf_bgm", r).textContent = msg;
+          $("#pf_av", r).innerHTML = avatar(photo, name, 88);
+        })();
+      };
+      $("#pf_file", r).onchange = (ev) => { file = ev.target.files[0] || null; if (!file) return; $("#pf_bgr", r).hidden = false; apply("blue"); };
+      $$("[data-bg]", r).forEach((b) => b.onclick = () => apply(b.dataset.bg));
+      if ($("#pf_del", r)) $("#pf_del", r).onclick = () => { seq++; file = null; photo = null; $("#pf_bgr", r).hidden = true; $("#pf_bgm", r).textContent = ""; $("#pf_av", r).innerHTML = avatar(null, name, 88); };
     },
     onOk: async (r) => {
+      if (pending) await pending; // Save during "ກຳລັງແຕ່ງຮູບ…" waits for the finished photo
       const profile = Object.fromEntries(PF.map(([k]) => [k, $("#pf_" + k, r).value.trim()]));
       const res = await api("profileSave", { profile, ...(photo !== undefined ? { photo } : {}) });
       setAvatars(res.photo, name);
@@ -927,6 +1002,136 @@ async function openPayslips() {
 function doPrint(html, repeat) {
   if (repeat) html = `<table class="prt"><thead><tr><td><div class="ph"><img src="img/mark-160.png" alt="" width="48" height="48"><b>nani logistic</b></div></td></tr></thead><tbody><tr><td>${html}</td></tr></tbody></table>`;
   $("#print").innerHTML = html; Promise.all($$("#print img").map((i) => i.decode().catch(() => {}))).then(() => setTimeout(() => window.print(), 80)); }
+/* ---------- employee card (owner 2026-12-01): front with photo + QR of the employee code, back text set by HR ---------- */
+function qrMatrix(text) {
+  const data = [...new TextEncoder().encode(String(text))];
+  // [data codewords, ec per block, blocks] for level M
+  const V = [null, [16, 10, 1], [28, 16, 1], [44, 26, 1], [64, 18, 2]];
+  let v = 1;
+  while (v <= 4 && data.length + 2 > V[v][0]) v++;
+  if (v > 4) throw new Error("qr_too_long");
+  const [nData, nEc, nBlk] = V[v], size = 17 + 4 * v;
+  // bit stream: mode 0100, 8-bit length, bytes, terminator, pad
+  const bits = [];
+  const put = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push((x >> i) & 1); };
+  put(4, 4); put(data.length, 8); data.forEach((b) => put(b, 8));
+  put(0, Math.min(4, nData * 8 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const cw = [];
+  for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+  for (let p = 0; cw.length < nData; p ^= 1) cw.push(p ? 0x11 : 0xec);
+  // Reed–Solomon over GF(256), polynomial 0x11d
+  const EXP = [], LOG = [];
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = (x << 1) ^ (x & 0x80 ? 0x11d : 0); }
+  const mul = (a, b) => (a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0);
+  let gen = [1];
+  for (let i = 0; i < nEc; i++) gen = [...gen, 0].map((g, j) => g ^ mul(gen[j - 1] ?? 0, EXP[i])); // × (x − α^i)
+  const ecOf = (blk) => { const r = blk.concat(Array(nEc).fill(0)); for (let i = 0; i < blk.length; i++) { const c = r[i]; if (c) for (let j = 1; j <= nEc; j++) r[i + j] ^= mul(gen[j], c); } return r.slice(blk.length); };
+  const per = nData / nBlk, blocks = Array.from({ length: nBlk }, (_, b) => cw.slice(b * per, (b + 1) * per));
+  const ecs = blocks.map(ecOf), out = [];
+  for (let i = 0; i < per; i++) blocks.forEach((b) => out.push(b[i]));
+  for (let i = 0; i < nEc; i++) ecs.forEach((e) => out.push(e[i]));
+  // modules: null = free, else 0/1; fixed = function pattern
+  const m = Array.from({ length: size }, () => Array(size).fill(null)), fixed = Array.from({ length: size }, () => Array(size).fill(false));
+  const set = (r, c, x) => { if (r >= 0 && c >= 0 && r < size && c < size) { m[r][c] = x; fixed[r][c] = true; } };
+  const finder = (r, c) => { for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) set(r + i, c + j, i >= 0 && i <= 6 && j >= 0 && j <= 6 && (i === 0 || i === 6 || j === 0 || j === 6 || (i >= 2 && i <= 4 && j >= 2 && j <= 4)) ? 1 : 0); };
+  finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+  for (let i = 8; i < size - 8; i++) { set(6, i, (i + 1) % 2); set(i, 6, (i + 1) % 2); }
+  if (v > 1) { const a = size - 7; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) set(a + i, a + j, Math.max(Math.abs(i), Math.abs(j)) !== 1 ? 1 : 0); }
+  set(size - 8, 8, 1); // dark module
+  // format info: level M (00) + mask 0 (000), BCH(15,5), xor 0x5412
+  const fmt = 0x5412; // data bits 00000 → BCH remainder 0
+  const fb = (i) => (fmt >> i) & 1;
+  for (let i = 0; i <= 5; i++) set(i, 8, fb(i));
+  set(7, 8, fb(6)); set(8, 8, fb(7)); set(8, 7, fb(8));
+  for (let i = 9; i <= 14; i++) set(8, 14 - i, fb(i));
+  for (let i = 0; i <= 7; i++) set(8, size - 1 - i, fb(i));
+  for (let i = 8; i <= 14; i++) set(size - 15 + i, 8, fb(i));
+  // data in zigzag columns from bottom right, mask 0 = (r + c) % 2 == 0
+  const dbits = []; out.forEach((b) => { for (let i = 7; i >= 0; i--) dbits.push((b >> i) & 1); });
+  let k = 0;
+  for (let c = size - 1; c > 0; c -= 2) {
+    if (c === 6) c--;
+    for (let n = 0; n < size; n++) {
+      const r = ((c + 1) & 2) === 0 ? size - 1 - n : n;
+      for (const cc of [c, c - 1]) if (!fixed[r][cc]) { const bit = k < dbits.length ? dbits[k++] : 0; m[r][cc] = bit ^ ((r + cc) % 2 === 0 ? 1 : 0); }
+    }
+  }
+  return m;
+}
+
+// SVG with a 4-module quiet zone; crisp at any print size
+function qrSVG(text) {
+  const m = qrMatrix(text), n = m.length + 8;
+  let d = "";
+  m.forEach((row, r) => row.forEach((x, c) => { if (x) d += `M${c + 4} ${r + 4}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+async function rep(action, data = {}, read = false) {
+  let j;
+  try { j = await post(API.replace("/hr-api", "/hr-report"), "application/json", JSON.stringify({ action, token: S.token, ...data }), read); }
+  catch { throw new Error(ERR.network || "ເຊື່ອມຕໍ່ບໍ່ໄດ້ — ລອງໃໝ່"); }
+  if (j.error === "unauthorized") { logout(ERR.unauthorized); }
+  if (!j.ok) { const e = new Error(errMsg(j)); e.code = j.error; throw e; }
+  return j;
+}
+const cardInitial = (name) => String(name || "?").replace(/^\s*(ທ້າວ|ນາງ|ທ|ນ)\.?\s+/, "").trim().charAt(0) || "?";
+// a code too long for the QR must not stop the whole print run
+const cardQR = (code) => { try { return qrSVG(code); } catch { return `<div style="font-size:2.2mm;color:#C2410C">ລະຫັດຍາວເກີນ</div>`; } };
+function cardFront(e, photo) {
+  return `<div class="idc"><div class="idc-top"><img src="img/mark-160.png" alt=""><span>nani logistic</span></div>
+    ${photo ? `<img class="idc-pic" src="${esc(photo)}" alt="${esc(e.name)}">` : `<div class="idc-pic" aria-hidden="true">${esc(cardInitial(e.name))}</div>`}
+    <div class="idc-nm">${esc(e.name)}</div><div class="idc-ps">${esc(e.position || "")}</div><div class="idc-dp">${esc(e.dept || "")}</div>
+    <div class="idc-ft"><div class="idc-cd"><small>ລະຫັດພະນັກງານ</small>${esc(e.emp_code)}</div><div class="idc-qr">${cardQR(e.emp_code)}</div></div></div>`;
+}
+function cardBackHTML(e, text) {
+  return `<div class="idc"><div class="idc-top" style="height:13mm;padding:0"><img src="img/mark-160.png" alt=""><span>nani logistic</span></div>
+    <div class="idc-bk">${esc(text || "")}</div>
+    <div class="idc-ft" style="padding-bottom:2mm"><div class="idc-cd">${esc(e.emp_code)}</div></div><div class="idc-bar"></div></div>`;
+}
+// A4 sheets of 9: fronts, then backs with each row mirrored so a long-edge two-sided print lines up
+function printCards(list, photos, text) {
+  const pages = [];
+  for (let i = 0; i < list.length; i += 9) {
+    const g = list.slice(i, i + 9), back = [];
+    for (let r = 0; r < g.length; r += 3) { const row = g.slice(r, r + 3).map((e) => cardBackHTML(e, text)); while (row.length < 3) row.push(`<div class="gap"></div>`); back.push(...row.reverse()); }
+    pages.push(g.map((e) => cardFront(e, photos[e.id])).join(""), back.join(""));
+  }
+  doPrint(pages.map((p, i) => `<div class="idsheet${i < pages.length - 1 ? " pb" : ""}">${p}</div>`).join(""));
+}
+async function myCardDialog() {
+  let photo = null, text = "";
+  try { [photo, text] = await Promise.all([api("myProfile").then((j) => j.photo), rep("cardBack", {}, true).then((j) => j.text)]); } catch (e) { return fail(e); }
+  const e = S.me.emp;
+  dialog({ title: "🪪 ບັດພະນັກງານ", ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:14px">
+    <div class="idc-pair">${cardFront(e, photo)}${cardBackHTML(e, text)}</div>
+    ${photo ? "" : `<div class="warn-box">ຍັງບໍ່ມີຮູບ — ໃສ່ຮູບໃນ ☰ › 👤 ຂໍ້ມູນສ່ວນຕົວ ແລະ ຮູບ</div>`}
+    <div class="row"><button id="mcp">🖨 ພິມ</button><span class="xs mut">ຢາກເກັບໄວ້ໃນມືຖື: ຖ່າຍໜ້າຈໍ (screenshot)</span></div></div>`,
+    onOpen: (r) => { $("#mcp", r).onclick = () => printCards([e], { [e.id]: photo }, text); } });
+}
+async function cardsDialog() {
+  const emps = (S.cache.emps || []).filter((e) => e.active).filter(inDept);
+  let text = "";
+  try { text = (await rep("cardBack", {}, true)).text; } catch (e) { return fail(e); }
+  dialog({ title: "🪪 ບັດພະນັກງານ", ok: "🖨 ພິມບັດທີ່ເລືອກ", wide: true, body: `<div class="grid" style="gap:12px">
+    <label>ຂໍ້ຄວາມດ້ານຫຼັງບັດ (ທຸກຄົນໃຊ້ຂໍ້ຄວາມດຽວກັນ)<textarea id="cbt" maxlength="400" rows="5" placeholder="ເຊັ່ນ ຊື່ບໍລິສັດ, ທີ່ຢູ່, ເບີໂທ, ຖ້າພົບບັດນີ້ກະລຸນາສົ່ງຄືນ" ${isAdmin() ? "" : "readonly"}>${esc(text)}</textarea></label>
+    ${isAdmin() ? `<div class="row"><button id="cbs" class="sm">ບັນທຶກຂໍ້ຄວາມ</button><span id="cbm" class="xs mut"></span></div>` : `<div class="xs mut">ແອດມິນເທົ່ານັ້ນແກ້ຂໍ້ຄວາມໄດ້</div>`}
+    <label class="row" style="gap:6px;min-height:44px"><input type="checkbox" id="cba" checked> ເລືອກທັງໝົດ (${emps.length})</label>
+    <div class="grid g2" style="gap:6px;max-height:40vh;overflow:auto">${emps.map((e) => `<label class="row" style="gap:6px;min-height:44px"><input type="checkbox" data-cd="${esc(e.id)}" checked> ${esc(e.name)} <span class="xs mut">${esc(e.emp_code)}</span></label>`).join("")}</div>
+    <div class="xs mut">ພິມໃສ່ A4 ໜ້າລະ 9 ໃບ: ໜ້າໜ້າ ແລ້ວໜ້າຫຼັງ (ພິມສອງໜ້າ ແບບກັບຂ້າງຍາວ). ຂະໜາດ 54 × 85.6 ມມ — ຕັ້ງ Scale 100%.</div></div>`,
+    onOpen: (r) => {
+      $("#cba", r).onchange = (ev) => $$("[data-cd]", r).forEach((c) => { c.checked = ev.target.checked; });
+      if ($("#cbs", r)) $("#cbs", r).onclick = async () => { try { text = (await rep("cardBackSave", { text: $("#cbt", r).value })).text; dlgDirty = ""; $("#cbm", r).textContent = "ບັນທຶກແລ້ວ"; } catch (e) { fail(e); } };
+    },
+    onOk: async (r) => {
+      const ids = $$("[data-cd]", r).filter((c) => c.checked).map((c) => c.dataset.cd);
+      if (!ids.length) throw new Error("ເລືອກຢ່າງໜ້ອຍ 1 ຄົນ");
+      const photos = (await api("empPhotos", { ids })).photos || {};
+      const back = isAdmin() ? $("#cbt", r).value.trim() : text;
+      if (isAdmin() && back !== text) text = (await rep("cardBackSave", { text: back })).text; // printing an edited back also saves it
+      setTimeout(() => printCards(emps.filter((e) => ids.includes(e.id)), photos, back), 0);
+    } });
+}
 async function printLeave(id) {
   try {
     const j = await api("leaveDoc", { id }); const d = j.doc, b = j.balance;
@@ -1155,7 +1360,7 @@ async function tabEmps(m) {
   const pay = isAdmin(), multiDept = !S.dept && new Set(list.map((e) => e.dept || "")).size > 1;
   m.innerHTML = `<div class="grid" style="gap:12px">
     <div class="row"><input id="q" placeholder="ຄົ້ນຫາຊື່/ລະຫັດ" value="${esc(q)}" style="max-width:260px"><span style="flex:1"></span>
-      <button id="ae" class="pri">+ ເພີ່ມພະນັກງານ</button><button id="ic">ນຳເຂົ້າ CSV</button><button id="xc">ສົ່ງອອກ CSV</button><button id="tc">ແມ່ແບບ CSV</button><button id="bp">ສ້າງ PIN ທີ່ຍັງບໍ່ມີ</button></div>
+      <button id="ae" class="pri">+ ເພີ່ມພະນັກງານ</button><button id="ic">ນຳເຂົ້າ CSV</button><button id="xc">ສົ່ງອອກ CSV</button><button id="tc">ແມ່ແບບ CSV</button><button id="bp">ສ້າງ PIN ທີ່ຍັງບໍ່ມີ</button><button id="idc">🪪 ບັດພະນັກງານ</button></div>
     ${nameCode.length ? `<div class="warn-box">${nameCode.length} ຄົນໃຊ້ຊື່ເປັນລະຫັດ — ກະລຸນາແກ້ເປັນລະຫັດພະນັກງານແທ້</div>` : ""}
     <div class="mut sm">${list.length} ຄົນ</div>
     <div class="tw"><table class="et"><thead><tr><th>ພະນັກງານ</th>${pay ? `<th class="num">ເງິນເດືອນ</th>` : ""}<th>ບັນຊີ</th><th>PIN</th><th></th></tr></thead>
@@ -1167,6 +1372,7 @@ async function tabEmps(m) {
       <td><div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end"><button class="sm" data-ed="${esc(e.id)}">✏️ ແກ້ໄຂ</button><button class="sm" data-pf="${esc(e.id)}">👤 ຂໍ້ມູນ</button><button class="sm ib" data-more="${esc(e.id)}" title="ອື່ນໆ" aria-label="ອື່ນໆ: ຫົວໜ້າ, PIN, ຖອນເຄື່ອງ">⋯</button></div></td></tr>`).join("") : `<tr><td colspan="5" class="empty">ຍັງບໍ່ມີພະນັກງານ — ກົດ "ນຳເຂົ້າ CSV" ຫຼື "+ ເພີ່ມພະນັກງານ"</td></tr>`}</tbody></table></div></div>`;
   $("#q").oninput = debounce(() => { if (!m.isConnected) return; S.cache.q = $("#q").value; const p = $("#q").selectionStart; tabEmps(m).then(() => { const i = $("#q"); if (m.isConnected && i) { i.focus(); i.setSelectionRange(p, p); } }); }, 400);
   $("#ae").onclick = () => empForm(null);
+  $("#idc").onclick = cardsDialog;
   $("#ic").onclick = () => csvImport("emp");
   $("#xc").onclick = () => downloadCSV("employees.csv", [["emp_code", "name", "dept", "position", "base_salary", "work_days", "bank", "account_name", "sso_base", "team_deposit", "start_date", "active"], ...j.employees.map((e) => [e.emp_code, e.name, e.dept, e.position, e.base_salary, e.work_days, e.bank, e.account_name, e.sso_base, e.team_deposit, e.start_date || "", e.active ? 1 : 0])]);
   $("#tc").onclick = () => downloadCSV("template-employees.csv", [EMP_COLS.map((c) => c.h[0]), EMP_COLS.map((c) => c.k)]);
