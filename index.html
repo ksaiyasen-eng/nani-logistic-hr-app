@@ -3204,12 +3204,12 @@ async function evalSetBlock(m) {
     box.dataset.dirty = "1";
   };
   $("#ev_sv", box).onclick = async (ev) => {
-    const b = ev.currentTarget, v = (s, r) => $(s, r).value.trim(); b.disabled = true;
+    const v = (s, r) => $(s, r).value.trim(), els = $$("button,input,textarea", box), lock = (x) => els.forEach((e) => (e.disabled = x)); lock(true);
     try {
       const cfg = { scale: v("#ev_sc", box), groups: $$("[data-evgroup]", box).map((g) => ({ k: g.dataset.evgroup, name: $("[data-evgname]", g).textContent, positions: $("[data-evpos]", g) ? v("[data-evpos]", g).split("\n") : [],
         topics: $$("[data-evtopic]", g).map((t) => ({ k: t.dataset.evtopic, name: v("[data-evtn]", t), weight: v("[data-evtw]", t) })) })), grades: $$("[data-evgrade]", box).map((g) => ({ name: v("[data-evgn]", g), min: v("[data-evgm]", g) })) };
-      await evl("configSave", { config: cfg, base: c }); toast("ບັນທຶກແລ້ວ"); await evalSetBlock(m);
-    } catch (e) { b.disabled = false; fail(e); }
+      await evl("configSave", { config: cfg, base: c }); box.dataset.dirty = ""; toast("ບັນທຶກແລ້ວ"); await evalSetBlock(m);
+    } catch (e) { lock(false); fail(e); }
   };
 }
 async function tabSettings(m) {
@@ -3280,7 +3280,7 @@ async function tabSettings(m) {
     } catch (e) { const sec = $("#ssv")?.closest("section"); if (sec) $$(".fold-b", sec).forEach((x) => { x.hidden = false; x.previousElementSibling?.querySelector(".fold-h")?.setAttribute("aria-expanded", "true"); }); fail(e); }
   };
   $("#cpw").onclick = () => dialog({ title: "ປ່ຽນລະຫັດແອດມິນ", ok: "ປ່ຽນ", body: `<div class="grid" style="gap:10px"><label>ລະຫັດປັດຈຸບັນ<input type="password" id="c0"></label><label>ລະຫັດໃໝ່ (≥10)<input type="password" id="c1"></label><label>ຢືນຢັນ<input type="password" id="c2"></label></div>`,
-    onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດໃໝ່ບໍ່ກົງກັນ"); const x = await api("setPassword", { role: "admin", current: $("#c0", r).value, password: $("#c1", r).value }); const want = LS.get("hr_adm_tok"); S.token = x.token; hrTok(x.token, "admin", !!want); const kept = want ? await rememberAdmin(x.token) : null; S.token = kept || x.token; hrTok(S.token, "admin", !!kept); toast("ປ່ຽນແລ້ວ — ເຄື່ອງອື່ນຈະຖືກອອກຈາກລະບົບ"); } });
+    onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດໃໝ່ບໍ່ກົງກັນ"); const was = S.token, x = await api("setPassword", { role: "admin", current: $("#c0", r).value, password: $("#c1", r).value }); if (S.token !== was) return toast("ປ່ຽນລະຫັດແລ້ວ — ເຂົ້າລະບົບດ້ວຍລະຫັດໃໝ່"); const want = LS.get("hr_adm_tok"); S.token = x.token; hrTok(x.token, "admin", !!want); const kept = want ? await rememberAdmin(x.token) : null; if (S.token !== x.token) return; S.token = kept || x.token; hrTok(S.token, "admin", !!kept); if (want && !kept) return toast("ປ່ຽນລະຫັດແລ້ວ ແຕ່ຈື່ເຄື່ອງນີ້ບໍ່ໄດ້ — ຄັ້ງຕໍ່ໄປຕິກຈື່ເຄື່ອງຕອນເຂົ້າລະບົບ", true); toast("ປ່ຽນແລ້ວ — ເຄື່ອງອື່ນຈະຖືກອອກຈາກລະບົບ"); } });
   $("#spw").onclick = () => !ratesDirty() && dialog({ title: "ລະຫັດ hr_staff", ok: "ບັນທຶກ", body: `<div class="grid" style="gap:10px"><label>ລະຫັດໃໝ່ (≥10)<input type="password" id="c1"></label><label>ຢືນຢັນ<input type="password" id="c2"></label><div class="mut xs">ແຈ້ງລະຫັດໃຫ້ຜູ້ໃຊ້ດ້ວຍຕົນເອງ</div></div>`,
     onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດບໍ່ກົງກັນ"); await api("setPassword", { role: "staff", password: $("#c1", r).value }); toast("ບັນທຶກແລ້ວ"); renderTab(); } });
   $("#sdis") && ($("#sdis").onclick = () => !ratesDirty() && dialog({ title: "ປິດ hr_staff?", danger: true, ok: "ປິດ", onOk: async () => { await api("setPassword", { role: "staff", disable: true }); renderTab(); } }));
