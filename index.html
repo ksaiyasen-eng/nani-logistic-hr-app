@@ -450,7 +450,7 @@ function logout(msg) {
   stopPoll();
   // only a logout the person chose stops this phone's alerts (shared phones); an expired session (msg set) must keep them
   if (!msg) pushSub().then((s) => s && api("pushUnsubscribe", { endpoint: s.endpoint }).then(() => s.unsubscribe())).catch(() => {});
-  if (S.role === "emp") LS.set("hr_emp_tok", null); else SS.set("hr_tok", null);
+  if (S.role === "emp") LS.set("hr_emp_tok", null); else { SS.set("hr_tok", null); if (!msg || (LS.get("hr_adm_tok") || "").includes(S.token)) LS.set("hr_adm_tok", null); } // an expired tab must not erase a newer remembered login
   S.role = S.token = S.payToken = S.me = null; S.cache = {}; T.cfg = null; T.entries = [];
   H.st = null; H.at = 0; LS.set("hub_cache2", null); // the next person on this phone loads only what their own login allows
   SS.set("hub_tok", null); H.bills = null; H.docs = {};
@@ -461,6 +461,14 @@ function logout(msg) {
 /* ---------- login ---------- */
 // in-memory copy: storage can be blocked (private mode, embedded views), and then the HR button did nothing
 let loginMode = null;
+// HR login: this tab only, or this device when the admin ticked "remember" (hr_adm_tok, 30 days)
+const hrTok = (token, role, keep) => { const v = token && JSON.stringify({ t: token, r: role }); SS.set("hr_tok", v); LS.set("hr_adm_tok", keep ? v : null); };
+// logging out in one tab ends the remembered login in the others too
+addEventListener("storage", (e) => { if (e.key === "hr_adm_tok" && !e.newValue && S.role === "admin" && (e.oldValue || "").includes(S.token)) logout("ອອກຈາກລະບົບແລ້ວໃນອີກແທັບ"); });
+// swaps the login made just now for a 30-day one; null = it did not work, the normal login stays
+async function rememberAdmin(token) {
+  try { const j = await post(API.replace("/hr-api", "/hr-remember"), "application/json", JSON.stringify({ token }), false); return j.ok ? j.token : null; } catch { return null; }
+}
 const setLoginMode = (m) => { loginMode = m; SS.set("hr_login_mode", m); renderLogin(); };
 async function renderLogin(msg) {
   let st = { setupNeeded: false, staffEnabled: false };
@@ -486,6 +494,7 @@ async function renderLogin(msg) {
       : `
         ${st.staffEnabled ? `<label>ບົດບາດ<select id="lr"><option value="admin">ແອດມິນ HR</option><option value="staff">ພະນັກງານ HR</option></select></label>` : ""}
         <label>ລະຫັດຜ່ານ<input id="lpw" type="password" required autocomplete="current-password"></label>
+        <label style="display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink)"><input id="lk" type="checkbox" style="width:auto;min-height:0;flex:none"><span>ຈື່ເຄື່ອງນີ້ 30 ວັນ (ແອດມິນ)<span class="xs mut" style="display:block">ຕິກສະເພາະເຄື່ອງຂອງທ່ານ — ຜູ້ທີ່ໃຊ້ເຄື່ອງນີ້ ຈະເປີດເງິນເດືອນໄດ້ໂດຍບໍ່ໃສ່ລະຫັດ. ເຄື່ອງຫາຍ: ປ່ຽນລະຫັດແອດມິນ</span></span></label>
         <button class="pri" type="submit">ເຂົ້າລະບົບ</button>`}
       </form>
       <div class="row" style="justify-content:space-between"><span class="mut xs">${VER}</span>${themeBtn(true)}</div>
@@ -497,15 +506,18 @@ async function renderLogin(msg) {
     try {
       if (mode === "emp") {
         const j = await api("empLogin", { empCode: $("#lc").value.trim(), pin: $("#lp").value.trim() });
-        LS.set("hr_emp_tok", j.token); S.role = "emp"; S.token = j.token; startEmp();
+        hrTok(null); LS.set("hr_emp_tok", j.token); S.role = "emp"; S.token = j.token; startEmp();
       } else if (st.setupNeeded) {
         if ($("#sp").value !== $("#sp2").value) throw new Error("ລະຫັດຜ່ານສອງຊ່ອງບໍ່ກົງກັນ");
         const j = await api("setup", { code: $("#sc").value.trim(), password: $("#sp").value });
-        SS.set("hr_tok", JSON.stringify({ t: j.token, r: "admin" })); S.role = "admin"; S.token = j.token; startHR();
+        hrTok(j.token, "admin"); S.role = "admin"; S.token = j.token; startHR();
       } else {
-        const role = $("#lr") ? $("#lr").value : "admin";
+        const role = $("#lr") ? $("#lr").value : "admin", want = $("#lk").checked;
         const j = await api("hrLogin", { role, password: $("#lpw").value });
-        SS.set("hr_tok", JSON.stringify({ t: j.token, r: j.role })); S.role = j.role; S.token = j.token; startHR();
+        $("#mEmp").disabled = $("#mHr").disabled = true;
+        const kept = j.role === "admin" && want ? await rememberAdmin(j.token) : null;
+        hrTok(kept || j.token, j.role, !!kept); S.role = j.role; S.token = kept || j.token; startHR();
+        if (j.role === "admin" && want && !kept) toast("ເຂົ້າລະບົບແລ້ວ ແຕ່ຈື່ເຄື່ອງບໍ່ໄດ້ — ອອກ ແລ້ວເຂົ້າໃໝ່", true);
       }
     } catch (e) { btn.disabled = false; const b = $("#lf .err-box") || document.createElement("div"); b.className = "err-box"; b.textContent = e.message; $("#lf").prepend(b); }
   };
@@ -1284,7 +1296,7 @@ const TAB_GROUPS = [["", ["home"]], ["ບຸກຄະລາກອນ", ["emps", 
 const TABS_STAFF = [["home", "ໜ້າຫຼັກ"], ["scan", "ສະແກນເຂົ້າ-ອອກ"], ["leave", "ລາພັກ-ລາກິດ"], ["holidays", "ວັນພັກ"], ["links", "ລິ້ງວຽກ"], ["docs", "ເອກະສານ"], ["bills", "ຈ່າຍປະຈຳ"], ["jd", "ຕຳແໜ່ງ & JD"], ["news", "ແຈ້ງການ"], ["manual", "ຄູ່ມື"]];
 const isAdmin = () => S.role === "admin";
 async function startHR() {
-  try { const j = await api("employees"); S.cache.emps = j.employees; S.cache.settings = j.settings; } catch (e) { return; }
+  try { const j = await api("employees"); S.cache.emps = j.employees; S.cache.settings = j.settings; } catch (e) { if (S.token) $("#app").innerHTML = `<div class="wrap"><div class="err-box">${esc(e.message)}</div><button onclick="startHR()">ລອງໃໝ່</button></div>`; return; }
   renderShell(); pushResync();
 }
 function renderShell() {
@@ -3268,7 +3280,7 @@ async function tabSettings(m) {
     } catch (e) { const sec = $("#ssv")?.closest("section"); if (sec) $$(".fold-b", sec).forEach((x) => { x.hidden = false; x.previousElementSibling?.querySelector(".fold-h")?.setAttribute("aria-expanded", "true"); }); fail(e); }
   };
   $("#cpw").onclick = () => dialog({ title: "ປ່ຽນລະຫັດແອດມິນ", ok: "ປ່ຽນ", body: `<div class="grid" style="gap:10px"><label>ລະຫັດປັດຈຸບັນ<input type="password" id="c0"></label><label>ລະຫັດໃໝ່ (≥10)<input type="password" id="c1"></label><label>ຢືນຢັນ<input type="password" id="c2"></label></div>`,
-    onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດໃໝ່ບໍ່ກົງກັນ"); const x = await api("setPassword", { role: "admin", current: $("#c0", r).value, password: $("#c1", r).value }); S.token = x.token; SS.set("hr_tok", JSON.stringify({ t: x.token, r: "admin" })); toast("ປ່ຽນແລ້ວ — ເຄື່ອງອື່ນຈະຖືກອອກຈາກລະບົບ"); } });
+    onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດໃໝ່ບໍ່ກົງກັນ"); const x = await api("setPassword", { role: "admin", current: $("#c0", r).value, password: $("#c1", r).value }); const want = LS.get("hr_adm_tok"); S.token = x.token; hrTok(x.token, "admin", !!want); const kept = want ? await rememberAdmin(x.token) : null; S.token = kept || x.token; hrTok(S.token, "admin", !!kept); toast("ປ່ຽນແລ້ວ — ເຄື່ອງອື່ນຈະຖືກອອກຈາກລະບົບ"); } });
   $("#spw").onclick = () => !ratesDirty() && dialog({ title: "ລະຫັດ hr_staff", ok: "ບັນທຶກ", body: `<div class="grid" style="gap:10px"><label>ລະຫັດໃໝ່ (≥10)<input type="password" id="c1"></label><label>ຢືນຢັນ<input type="password" id="c2"></label><div class="mut xs">ແຈ້ງລະຫັດໃຫ້ຜູ້ໃຊ້ດ້ວຍຕົນເອງ</div></div>`,
     onOk: async (r) => { if (val(r, "c1") !== val(r, "c2")) throw new Error("ລະຫັດບໍ່ກົງກັນ"); await api("setPassword", { role: "staff", password: $("#c1", r).value }); toast("ບັນທຶກແລ້ວ"); renderTab(); } });
   $("#sdis") && ($("#sdis").onclick = () => !ratesDirty() && dialog({ title: "ປິດ hr_staff?", danger: true, ok: "ປິດ", onOk: async () => { await api("setPassword", { role: "staff", disable: true }); renderTab(); } }));
@@ -3288,7 +3300,7 @@ const ltRow = (t) => `<tr><td><input data-lk value="${esc(t.k)}" style="min-heig
 /* ---------- boot ---------- */
 (function boot() {
   const emp = LS.get("hr_emp_tok");
-  let hr = null; try { hr = JSON.parse(SS.get("hr_tok") || "null"); } catch {}
+  let hr = null; try { hr = JSON.parse(SS.get("hr_tok") || LS.get("hr_adm_tok") || "null"); } catch {}
   if (hr && hr.t) { S.role = hr.r; S.token = hr.t; startHR(); }
   else if (emp) { S.role = "emp"; S.token = emp; startEmp(); }
   else renderLogin();
