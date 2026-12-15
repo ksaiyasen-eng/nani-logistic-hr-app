@@ -1413,7 +1413,7 @@ async function tabEmps(m) {
   const pay = isAdmin(), multiDept = !S.dept && new Set(list.map((e) => e.dept || "")).size > 1;
   m.innerHTML = `<div class="grid" style="gap:12px">
     <div class="row"><input id="q" placeholder="ຄົ້ນຫາຊື່/ລະຫັດ" value="${esc(q)}" style="max-width:260px"><span style="flex:1"></span>
-      <button id="ae" class="pri">+ ເພີ່ມພະນັກງານ</button><button id="ic">ນຳເຂົ້າ CSV</button><button id="xc">ສົ່ງອອກ CSV</button><button id="tc">ແມ່ແບບ CSV</button><button id="bp">ສ້າງ PIN ທີ່ຍັງບໍ່ມີ</button><button id="idc">🪪 ບັດພະນັກງານ</button>${S.role === "admin" ? `<button id="licb">🚗 ໃບຂັບຂີ່</button>` : ""}</div>
+      <button id="ae" class="pri">+ ເພີ່ມພະນັກງານ</button><button id="ic">ນຳເຂົ້າ CSV</button><button id="xc">ສົ່ງອອກ CSV</button><button id="tc">ແມ່ແບບ CSV</button><button id="bp">ສ້າງ PIN ທີ່ຍັງບໍ່ມີ</button><button id="idc">🪪 ບັດພະນັກງານ</button>${S.role === "admin" ? `<button id="licb">🚗 ໃບຂັບຂີ່</button><button id="obb">📁 ເອກະສານເຂົ້າວຽກ</button>` : ""}</div>
     ${nameCode.length ? `<div class="warn-box">${nameCode.length} ຄົນໃຊ້ຊື່ເປັນລະຫັດ — ກະລຸນາແກ້ເປັນລະຫັດພະນັກງານແທ້</div>` : ""}
     <div class="mut sm">${list.length} ຄົນ</div>
     <div class="tw"><table class="et"><thead><tr><th>ພະນັກງານ</th>${pay ? `<th class="num">ເງິນເດືອນ</th>` : ""}<th>ບັນຊີ</th><th>PIN</th><th></th></tr></thead>
@@ -1427,6 +1427,7 @@ async function tabEmps(m) {
   $("#ae").onclick = () => empForm(null);
   $("#idc").onclick = cardsDialog;
   $("#licb") && ($("#licb").onclick = licListDialog);
+  $("#obb") && ($("#obb").onclick = obListDialog);
   $("#ic").onclick = () => csvImport("emp");
   $("#xc").onclick = () => downloadCSV("employees.csv", [["emp_code", "name", "dept", "position", "base_salary", "work_days", "bank", "account_name", "sso_base", "team_deposit", "start_date", "active"], ...j.employees.map((e) => [e.emp_code, e.name, e.dept, e.position, e.base_salary, e.work_days, e.bank, e.account_name, e.sso_base, e.team_deposit, e.start_date || "", e.active ? 1 : 0])]);
   $("#tc").onclick = () => downloadCSV("template-employees.csv", [EMP_COLS.map((c) => c.h[0]), EMP_COLS.map((c) => c.k)]);
@@ -3417,6 +3418,75 @@ async function apView(id) {
     ${a.lic_photo ? `<div class="grid" style="gap:6px"><div class="b sm">ຮູບໃບຂັບຂີ່</div>${img(a.lic_photo, "ຮູບໃບຂັບຂີ່")}</div>` : ""}
 </div>`,
     onOk: async (r) => { await dlgBusy(() => apc("decide", { id, status: $("#ap_st", r).value, note: $("#ap_nt", r).value, version: a.version })); toast("ບັນທຶກແລ້ວ"); if (S.tab === "apply") renderTab(); } });
+}
+
+/* ---------- documents a new hire hands in (owner 2026-12-15): HR admin records them per person (hr-apply) ---------- */
+const obPill = (x) => `<span class="pill ${x.got >= x.need ? "p-ok" : "p-warn"}">${x.got >= x.need ? "✓ ຄົບ" : `ຂາດ ${x.need - x.got}`} · ${x.got}/${x.need}</span>`;
+// phone back and Esc go up one level, the same as the ກັບຄືນ / ຍົກເລີກ button
+const obUp = (root, back) => { dlgAfter = back; root.closest(".dlgbg").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); if (!$("#dlgO")?.disabled) $("#dlgC").click(); } }, true); };
+async function obListDialog() {
+  const still = dlgStill(); let j; try { j = await apc("obList", {}, true); } catch (e) { return fail(e); }
+  if (!still()) return;
+  // HR picks the date (staff hired before it are hidden); blank = everyone. No start date = shown: may be new
+  const from = LS.get("obFrom") || "";
+  const rows = j.rows.filter((x) => !from || !x.start_date || x.start_date >= from).sort((a, b) => (a.got >= a.need) - (b.got >= b.need) || String(b.start_date || "").localeCompare(String(a.start_date || ""))); // missing first, newest first
+  const done = rows.filter((x) => x.got >= x.need).length;
+  dialog({ title: "📁 ເອກະສານເຂົ້າວຽກ", ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:8px">
+    <label class="sm" style="max-width:260px">ສະແດງຄົນເລີ່ມວຽກຕັ້ງແຕ່ (ປະວ່າງ = ທຸກຄົນ)<input id="obf" type="date" value="${esc(from)}"></label>
+    ${from ? `<div class="xs mut">ເຊື່ອງພະນັກງານທີ່ເລີ່ມກ່ອນ ${esc(dmy(from))}: ${j.rows.length - rows.length} ຄົນ</div>` : ""}
+    <div class="row" style="gap:8px;justify-content:space-between"><span class="sm mut">ຄົບແລ້ວ ${done} / ${rows.length} ຄົນ · ນັບສະເພາະເອກະສານທີ່ຕ້ອງມີ</span>${rows.length ? `<button type="button" id="obx" class="sm">⬇ ດາວໂຫລດ CSV</button>` : ""}</div>
+    ${rows.map((x) => `<button data-ob="${esc(x.id)}" class="row" style="justify-content:space-between;flex-wrap:nowrap;min-height:52px;text-align:left;gap:8px">
+      <span style="flex:1;min-width:0">${esc(x.name)}<span class="xs mut" style="display:block;font-weight:400">${esc(x.emp_code)} · ${esc(x.position || "—")}${x.start_date ? ` · ເລີ່ມ ${esc(dmy(x.start_date))}` : ""}</span></span>${obPill(x)}</button>`).join("")
+      || `<div class="empty">ຍັງບໍ່ມີພະນັກງານ — ເພີ່ມໃນ ພະນັກງານ › + ເພີ່ມພະນັກງານ</div>`}</div>`,
+    onOpen: (r) => { $("#obf", r).onchange = (ev) => { LS.set("obFrom", ev.target.value || null); obListDialog(); };
+      const x = $("#obx", r); if (x) x.onclick = () => downloadCSV(`onboarding-docs-${curDate()}.csv`, [ // status only: no photos, no notes
+      ["ລະຫັດ", "ຊື່", "ຕຳແໜ່ງ", "ວັນເລີ່ມວຽກ", "ຕ້ອງມີ: ໄດ້ຮັບແລ້ວ", "ຕ້ອງມີ: ທັງໝົດ", ...j.docs.map((d) => d.name + (d.req ? "" : " (ບໍ່ບັງຄັບ)"))],
+      ...rows.map((e) => [e.emp_code, e.name, e.position || "", e.start_date || "", e.got, e.need /* two cells: Excel reads "3/6" as a date */, ...j.docs.map((d) => (e.have || []).includes(d.k) ? "✓" : "")])]);
+    $$("[data-ob]", r).forEach((b) => b.onclick = () => obDialog(b.dataset.ob)); ($("[data-ob]", r) || $("#dlgC")).focus(); } });
+}
+async function obDialog(empId) {
+  const still = dlgStill(); let j; try { j = await apc("obGet", { emp_id: empId }, true); } catch (e) { return fail(e); }
+  if (!still()) return;
+  const by = Object.fromEntries(j.rows.map((r) => [r.doc, r])), back = () => setTimeout(obListDialog, 0);
+  const row = (d) => { const r = by[d.k]; return `<button data-obd="${esc(d.k)}" class="row" style="justify-content:space-between;flex-wrap:nowrap;min-height:52px;text-align:left;gap:8px">
+    <span style="flex:1;min-width:0">${esc(d.name)}<span class="xs mut" style="display:block;font-weight:400">${d.req ? "ຕ້ອງມີ" : "ບໍ່ບັງຄັບ"}${r?.has_photo ? " · 📷 ມີຮູບ" : ""}${r?.note ? " · " + esc(r.note) : ""}</span></span>
+    <span class="pill ${r?.received ? "p-ok" : d.req ? "p-warn" : ""}">${r?.received ? "✓ ໄດ້ຮັບແລ້ວ" : "ຍັງບໍ່ໄດ້ຮັບ"}</span></button>`; };
+  const p = { got: j.docs.filter((d) => d.req && by[d.k]?.received).length, need: j.docs.filter((d) => d.req).length };
+  dialog({ title: "📁 " + j.emp.name, ok: "", cancel: "ກັບຄືນ", wide: true, body: `<div class="grid" style="gap:8px">
+    <div class="row" style="gap:8px"><span class="sm mut">${esc(j.emp.emp_code)} · ${esc(j.emp.position || "—")}</span>${obPill(p)}</div>
+    ${j.docs.map(row).join("")}
+    <div class="xs mut">ຮູບຖ່າຍ ແລະ ໃບຂັບຂີ່: ພະນັກງານໃສ່ເອງໃນເມນູ 👤 ຂໍ້ມູນສ່ວນຕົວ ແລະ ຮູບ / 🚗 ໃບຂັບຂີ່ຂອງຂ້ອຍ — HR ກວດໃບຂັບຂີ່ໃນປຸ່ມ 🚗 ໃບຂັບຂີ່. ບັນຊີທະນາຄານ: ໃສ່ໃນ ✏️ ແກ້ໄຂ — ບໍ່ຕ້ອງຖ່າຍຮູບປຶ້ມບັນຊີ.</div></div>`,
+    onOpen: (r, close) => { $("#dlgC").onclick = () => { close(); back(); }; $$("[data-obd]", r).forEach((b) => b.onclick = () => obDocDialog(j.emp, j.docs.find((d) => d.k === b.dataset.obd), by[b.dataset.obd])); obUp(r, back); ($("[data-obd]", r) || $("#dlgC")).focus(); } });
+}
+function obDocDialog(emp, d, r) {
+  let photo = null, pending = null, seq = 0;
+  const back = () => setTimeout(() => obDialog(emp.id), 0);
+  dialog({ title: d.name, ok: "ບັນທຶກ", cancel: "ຍົກເລີກ", body: `<div class="grid" style="gap:14px">
+    <div class="sm mut">${esc(emp.name)} · ${d.req ? "ຕ້ອງມີ" : "ບໍ່ບັງຄັບ"}</div>
+    <label style="display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink)"><input id="ob_r" type="checkbox" ${r?.received ? "checked" : ""} style="width:22px;height:22px;min-height:0;flex:none"><span>ໄດ້ຮັບເອກະສານນີ້ແລ້ວ</span></label>
+    <label>${r?.has_photo ? "ປ່ຽນຮູບ (ບໍ່ເລືອກ = ໃຊ້ຮູບເດີມ)" : "ຮູບເອກະສານ (ບໍ່ບັງຄັບ)"}<input id="ob_f" type="file" accept="image/*"></label>
+    <div id="ob_p">${r?.has_photo ? `<button type="button" id="ob_v" class="sm" style="justify-self:start">📷 ເບິ່ງຮູບເດີມ</button>` : ""}</div><div id="ob_m" class="xs mut" aria-live="polite"></div>
+    ${r?.has_photo ? `<label style="display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink)"><input id="ob_x" type="checkbox" style="width:22px;height:22px;min-height:0;flex:none"><span>ລຶບຮູບເດີມ</span></label>` : ""}
+    <label>ໝາຍເຫດ (ບໍ່ບັງຄັບ)<textarea id="ob_n" maxlength="300" rows="2" placeholder="ເຊັ່ນ ໄດ້ຮັບສະບັບແທ້ ວັນທີ…">${esc(r?.note || "")}</textarea></label></div>`,
+    onOpen: (box, close) => {
+      $("#dlgC").onclick = () => { close(); back(); }; obUp(box, back);
+      const v = $("#ob_v", box); if (v) v.onclick = async () => { v.disabled = true;
+        try { const x = await apc("obPhoto", { emp_id: emp.id, doc: d.k }, true); $("#ob_p", box).innerHTML = licImg(x.photo).replace("ຮູບໃບຂັບຂີ່", esc(d.name)); $("#ob_f", box).focus(); } catch (e) { v.disabled = false; $("#ob_m", box).textContent = e.message; } };
+      $("#ob_f", box).onchange = (ev) => {
+        const file = ev.target.files[0], my = ++seq; photo = null; pending = null;
+        if (!file) { $("#ob_m", box).textContent = ""; return; }
+        $("#ob_m", box).textContent = "ກຳລັງກຽມຮູບ…";
+        pending = licPhoto(file).then((x) => { if (my !== seq) return; photo = x; $("#ob_p", box).innerHTML = licImg(x).replace("ຮູບໃບຂັບຂີ່", esc(d.name)); $("#ob_m", box).textContent = ""; },
+          (e) => { if (my !== seq) return; ev.target.value = ""; $("#ob_m", box).textContent = e.message; throw e; });
+        pending.catch(() => {});
+      };
+    },
+    onOk: async (box) => {
+      for (let p; p !== pending;) await (p = pending); // a photo picked while waiting replaces the first one
+      await dlgBusy(() => apc("obSave", { emp_id: emp.id, doc: d.k, received: $("#ob_r", box).checked, note: val(box, "ob_n"), version: r?.version || 0,
+        ...(photo ? { photo } : {}), remove_photo: !!$("#ob_x", box)?.checked }));
+      toast("ບັນທຶກແລ້ວ"); back();
+    } });
 }
 
 (function boot() {
