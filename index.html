@@ -3319,16 +3319,20 @@ const AP_SECS = [
     ["ref_name", "ບຸກຄົນອ້າງອີງ", "", 0], ["ref_phone", "ເບີໂທບຸກຄົນອ້າງອີງ", "tel", 0]]],
   ["ອື່ນໆ", [["start_date", "ວັນທີເລີ່ມວຽກໄດ້", "date", 1], ["expected_pay", "ເງິນເດືອນທີ່ຄາດຫວັງ (ກີບ / ເດືອນ)", "", 0], ["photo", "ຮູບຖ່າຍໜ້າກົງ", "file", 1]]],
 ];
+// typing limits, the same numbers as FIELDS in supabase/hr-apply/apply.js (tests/apply.test.mjs checks they match)
+const AP_MAX = { position_other: 60, source: 100, first_name: 60, last_name: 60, nickname: 40, nationality: 40, id_no: 40, family_book_no: 40, village: 80, district: 80, province: 80,
+  lic_type: 60, lic_no: 40, job1_place: 100, job1_role: 60, job1_period: 40, job1_reason: 200, job2_place: 100, job2_role: 60, job2_period: 40, job2_reason: 200,
+  em_name: 80, em_relation: 40, ref_name: 80, expected_pay: 40 };
 const apLink = () => location.origin + location.pathname + "?apply";
 const apMark = (req) => req ? ` <b style="color:var(--pri-t)" aria-hidden="true">*</b>` : ` <span class="xs mut" style="font-weight:400">(ບໍ່ບັງຄັບ)</span>`;
 function apField([k, l, kind, req], j) {
   const id = "ap_" + k, r = req ? "required" : "", lab = (x) => `<label id="w_${k}"><span>${esc(l)}${apMark(req)}</span>${x}</label>`; // one span: label is a grid, so loose text and the mark would take a row each
   const opts = (list) => `<option value="">ເລືອກ…</option>${list.map((o) => `<option>${esc(o)}</option>`).join("")}`;
   if (kind === "pos") return lab(`<select id="${id}" name="${k}" ${r}>${opts(j.positions)}</select>`);
-  if (kind === "lic") return lab(j.licTypes.length ? `<select id="${id}" name="${k}" ${r}>${opts(j.licTypes)}</select>` : `<input id="${id}" name="${k}" maxlength="60" ${r}>`);
+  if (kind === "lic") return lab(j.licTypes.length ? `<select id="${id}" name="${k}" ${r}>${opts(j.licTypes)}</select>` : `<input id="${id}" name="${k}" maxlength="${AP_MAX[k]}" ${r}>`);
   if (kind.startsWith("sel:")) return lab(`<select id="${id}" name="${k}" ${r}>${opts(kind.slice(4).split("|"))}</select>`);
   if (kind === "file") return `<div class="grid" style="gap:6px">${lab(`<input id="${id}" type="file" accept="image/*" ${r}>`)}<div id="pv_${k}"></div></div>`;
-  const a = { date: 'type="date"', past: `type="date" max="${curDate()}"`, tel: 'type="tel" inputmode="tel" autocomplete="off" maxlength="20" pattern="[0-9+ ()\\-]{6,20}"', num: 'type="number" inputmode="numeric" min="0" max="60"' }[kind] || 'maxlength="100"';
+  const a = { date: 'type="date"', past: `type="date" max="${curDate()}"`, tel: 'type="tel" inputmode="tel" autocomplete="off" maxlength="20" pattern="[0-9+ ()\\-]{6,20}"', num: 'type="number" inputmode="numeric" min="0" max="60"' }[kind] || `maxlength="${AP_MAX[k]}"`;
   return lab(`<input id="${id}" name="${k}" ${a} ${r}>`);
 }
 async function renderApply() {
