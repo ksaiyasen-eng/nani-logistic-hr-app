@@ -1230,8 +1230,9 @@ function payslipHTML(r, month) {
 const printPayslips = (rows, month) => doPrint(rows.map((r) => payslipHTML(r, month)).join(""));
 
 /* ---------- HR app ---------- */
-const TABS_ADMIN = [["home", "ໜ້າຫຼັກ"], ["emps", "ພະນັກງານ"], ["work", "ຕິດຕາມການເຮັດວຽກ"], ["eval", "ການປະເມີນ"], ["trucks", "ລົດຂົນສົ່ງ"], ["scan", "ສະແກນເຂົ້າ-ອອກ"], ["pay", "ຄິດໄລ່ຜົນຕອບແທນ"], ["leave", "ລາພັກ-ລາກິດ"], ["welfare", "ສະຫວັດດີການ"], ["summary", "ສະຫຼຸບປະຈຳເດືອນ"], ["links", "ລິ້ງວຽກ"], ["docs", "ເອກະສານ"], ["bills", "ຈ່າຍປະຈຳ"], ["jd", "ຕຳແໜ່ງ & JD"], ["news", "ແຈ້ງການ"], ["adv", "ເບີກລ່ວງໜ້າ"], ["settings", "ຕັ້ງຄ່າ"], ["manual", "ຄູ່ມື"]];
+const TABS_ADMIN = [["home", "ໜ້າຫຼັກ"], ["emps", "ພະນັກງານ"], ["work", "ຕິດຕາມການເຮັດວຽກ"], ["eval", "ການປະເມີນ"], ["apply", "ໃບສະໝັກວຽກ"], ["trucks", "ລົດຂົນສົ່ງ"], ["scan", "ສະແກນເຂົ້າ-ອອກ"], ["pay", "ຄິດໄລ່ຜົນຕອບແທນ"], ["leave", "ລາພັກ-ລາກິດ"], ["welfare", "ສະຫວັດດີການ"], ["summary", "ສະຫຼຸບປະຈຳເດືອນ"], ["links", "ລິ້ງວຽກ"], ["docs", "ເອກະສານ"], ["bills", "ຈ່າຍປະຈຳ"], ["jd", "ຕຳແໜ່ງ & JD"], ["news", "ແຈ້ງການ"], ["adv", "ເບີກລ່ວງໜ້າ"], ["settings", "ຕັ້ງຄ່າ"], ["manual", "ຄູ່ມື"]];
 const NAV_IC = {
+  apply: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="12" cy="13" r="2"/><path d="M8.5 18a3.5 3.5 0 0 1 7 0"/>',
   eval: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.2 9.4l6.1-.8z"/>',
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
   emps: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',
@@ -1292,7 +1293,7 @@ function emIcons(root) {
 }
 const startIcons = () => { emIcons(document.body); new MutationObserver((ms) => { const todo = new Set(); ms.forEach((m) => { m.type === "characterData" ? todo.add(m.target.parentElement) : m.addedNodes.forEach((x) => todo.add(x.nodeType === 1 ? x : x.parentElement)); }); todo.forEach((x) => x && x.isConnected && emIcons(x)); }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
 startIcons();
-const TAB_GROUPS = [["", ["home"]], ["ບຸກຄະລາກອນ", ["emps", "work", "eval", "scan", "leave", "holidays"]], ["ເງິນ", ["pay", "adv", "welfare", "summary", "bills"]], ["ຂົນສົ່ງ", ["trucks"]], ["ເອກະສານ ແລະ ແຈ້ງການ", ["news", "docs", "links", "jd"]], ["ລະບົບ", ["settings", "manual"]]];
+const TAB_GROUPS = [["", ["home"]], ["ບຸກຄະລາກອນ", ["emps", "apply", "work", "eval", "scan", "leave", "holidays"]], ["ເງິນ", ["pay", "adv", "welfare", "summary", "bills"]], ["ຂົນສົ່ງ", ["trucks"]], ["ເອກະສານ ແລະ ແຈ້ງການ", ["news", "docs", "links", "jd"]], ["ລະບົບ", ["settings", "manual"]]];
 const TABS_STAFF = [["home", "ໜ້າຫຼັກ"], ["scan", "ສະແກນເຂົ້າ-ອອກ"], ["leave", "ລາພັກ-ລາກິດ"], ["holidays", "ວັນພັກ"], ["links", "ລິ້ງວຽກ"], ["docs", "ເອກະສານ"], ["bills", "ຈ່າຍປະຈຳ"], ["jd", "ຕຳແໜ່ງ & JD"], ["news", "ແຈ້ງການ"], ["manual", "ຄູ່ມື"]];
 const isAdmin = () => S.role === "admin";
 async function startHR() {
@@ -1347,7 +1348,7 @@ async function renderTab(keep) {
   // a fresh #main per tab. The old one is marked stale: a slow tab that finishes after you moved on stops at its m.innerHTML,
   // before it draws or wires buttons (its page-wide $("#id") lookups would otherwise grab the new tab's buttons with old data)
   if (!keep) { const n = m.cloneNode(false); Object.defineProperty(m, "innerHTML", { get: () => "", set: () => { throw STALE_TAB; } }); m.replaceWith(n); m = n; m.innerHTML = `<div class="empty">ກຳລັງໂຫຼດ…</div>`; }
-  try { await ({ home: tabHome, emps: tabEmps, work: tabWork, eval: tabEval, trucks: tabTrucks, scan: tabScan, pay: tabPay, leave: tabLeave, welfare: tabWelfare, summary: tabSummary, settings: tabSettings, holidays: tabHolidays, links: tabLinks, docs: tabDocs, bills: tabBills, jd: tabJd, news: tabNews, adv: tabAdv, manual: tabManual })[S.tab](m); }
+  try { await ({ home: tabHome, emps: tabEmps, work: tabWork, eval: tabEval, apply: tabApply, trucks: tabTrucks, scan: tabScan, pay: tabPay, leave: tabLeave, welfare: tabWelfare, summary: tabSummary, settings: tabSettings, holidays: tabHolidays, links: tabLinks, docs: tabDocs, bills: tabBills, jd: tabJd, news: tabNews, adv: tabAdv, manual: tabManual })[S.tab](m); }
   catch (e) { if (S.token && m.isConnected && e !== STALE_TAB) m.innerHTML = `<div class="err-box">${esc(e.message)}</div>`; }
 }
 const STALE_TAB = new Error("stale_tab");
@@ -3298,7 +3299,124 @@ const siteRow = (x) => `<div class="row" data-site="${esc(x.id || "")}" style="g
 const ltRow = (t) => `<tr><td><input data-lk value="${esc(t.k)}" style="min-height:34px;width:110px"></td><td><input data-ln value="${esc(t.name)}" style="min-height:34px"></td><td><input data-lq type="number" step="0.5" value="${esc(t.quota)}" style="min-height:34px;width:80px"></td><td><input data-lc type="color" value="${esc(t.color)}" style="min-height:34px;width:56px;padding:2px"></td><td><input data-lp type="checkbox" ${t.paid !== false ? "checked" : ""} style="width:auto;min-height:0"></td><td><input data-la type="checkbox" ${t.active !== false ? "checked" : ""} style="width:auto;min-height:0"></td><td><button class="sm" data-ltdel>ລຶບ</button></td></tr>`;
 
 /* ---------- boot ---------- */
+/* ---------- job applications (owner 2026-12-15): anyone with the ?apply link applies, no login; HR admin reads them (hr-apply) ---------- */
+const apc = (action, data, read) => fnCall("hr-apply", action, data, read);
+const AP_ST = { new: ["ໃໝ່", "p-pri"], interview: ["ນັດສຳພາດ", "p-warn"], hired: ["ຮັບເຂົ້າວຽກ", "p-ok"], rejected: ["ບໍ່ຮັບ", "p-bad"] };
+const AP_EDU = ["ປະຖົມ", "ມັດທະຍົມຕອນຕົ້ນ", "ມັດທະຍົມຕອນປາຍ", "ວິຊາຊີບ / ຊັ້ນສູງ", "ປະລິນຍາຕີ", "ສູງກວ່າປະລິນຍາຕີ"];
+// [key, label, kind, required]; kind: date | past | tel | num | sel:a|b | pos | lic | file; the same list draws the form and HR's view
+const AP_SECS = [
+  ["ຕຳແໜ່ງທີ່ສະໝັກ", [["position", "ຕຳແໜ່ງ", "pos", 1], ["position_other", "ຊື່ຕຳແໜ່ງ", "", 0], ["source", "ຮູ້ຂ່າວຮັບສະໝັກຈາກໃສ", "", 0]]],
+  ["ຂໍ້ມູນສ່ວນຕົວ", [["title", "ຄຳນຳໜ້າ", "sel:ທ້າວ|ນາງ", 1], ["first_name", "ຊື່", "", 1], ["last_name", "ນາມສະກຸນ", "", 1], ["nickname", "ຊື່ຫຼິ້ນ", "", 0],
+    ["birth_date", "ວັນເກີດ", "past", 1], ["gender", "ເພດ", "sel:ຊາຍ|ຍິງ", 1], ["blood_type", "ກຸ່ມເລືອດ", "sel:A|B|AB|O", 0], ["nationality", "ສັນຊາດ", "", 0], ["marital", "ສະຖານະ", "sel:ໂສດ|ແຕ່ງງານ|ຢ່າຮ້າງ|ໝ້າຍ", 0]]],
+  ["ຕິດຕໍ່", [["phone", "ເບີໂທ", "tel", 1], ["whatsapp", "WhatsApp", "tel", 0]]],
+  ["ບັດປະຈຳຕົວ", [["id_no", "ເລກບັດປະຈຳຕົວ / ໜັງສືຜ່ານແດນ", "", 1], ["family_book_no", "ເລກສຳມະໂນຄົວ", "", 0], ["id_photo", "ຮູບບັດປະຈຳຕົວ", "file", 0]]],
+  ["ທີ່ຢູ່ປັດຈຸບັນ", [["village", "ບ້ານ", "", 1], ["district", "ເມືອງ", "", 1], ["province", "ແຂວງ", "", 1]]],
+  ["ໃບຂັບຂີ່", [["lic_type", "ປະເພດໃບຂັບຂີ່", "lic", 1], ["lic_no", "ເລກໃບຂັບຂີ່", "", 1], ["lic_expires", "ວັນໝົດອາຍຸ", "date", 1], ["truck_years", "ປະສົບການຂັບລົດບັນທຸກ (ປີ)", "num", 0], ["lic_photo", "ຮູບໃບຂັບຂີ່", "file", 1]]],
+  ["ການສຶກສາ ແລະ ປະສົບການເຮັດວຽກ", [["education", "ການສຶກສາສູງສຸດ", "sel:" + AP_EDU.join("|"), 1],
+    ["job1_place", "ບ່ອນເຮັດວຽກລ່າສຸດ", "", 0], ["job1_role", "ຕຳແໜ່ງ", "", 0], ["job1_period", "ໄລຍະເວລາ (ເຊັ່ນ 2023–2025)", "", 0], ["job1_reason", "ເຫດຜົນທີ່ອອກ", "", 0],
+    ["job2_place", "ບ່ອນເຮັດວຽກກ່ອນໜ້ານັ້ນ", "", 0], ["job2_role", "ຕຳແໜ່ງ", "", 0], ["job2_period", "ໄລຍະເວລາ", "", 0], ["job2_reason", "ເຫດຜົນທີ່ອອກ", "", 0]]],
+  ["ຜູ້ຕິດຕໍ່ສຸກເສີນ ແລະ ບຸກຄົນອ້າງອີງ", [["em_name", "ຊື່ຜູ້ຕິດຕໍ່ສຸກເສີນ", "", 1], ["em_relation", "ຄວາມສຳພັນ", "", 1], ["em_phone", "ເບີໂທຜູ້ຕິດຕໍ່ສຸກເສີນ", "tel", 1],
+    ["ref_name", "ບຸກຄົນອ້າງອີງ", "", 0], ["ref_phone", "ເບີໂທບຸກຄົນອ້າງອີງ", "tel", 0]]],
+  ["ອື່ນໆ", [["start_date", "ວັນທີເລີ່ມວຽກໄດ້", "date", 1], ["expected_pay", "ເງິນເດືອນທີ່ຄາດຫວັງ (ກີບ / ເດືອນ)", "", 0], ["photo", "ຮູບຖ່າຍໜ້າກົງ", "file", 1]]],
+];
+const apLink = () => location.origin + location.pathname + "?apply";
+const apMark = (req) => req ? ` <b style="color:var(--pri-t)" aria-hidden="true">*</b>` : ` <span class="xs mut" style="font-weight:400">(ບໍ່ບັງຄັບ)</span>`;
+function apField([k, l, kind, req], j) {
+  const id = "ap_" + k, r = req ? "required" : "", lab = (x) => `<label id="w_${k}"><span>${esc(l)}${apMark(req)}</span>${x}</label>`; // one span: label is a grid, so loose text and the mark would take a row each
+  const opts = (list) => `<option value="">ເລືອກ…</option>${list.map((o) => `<option>${esc(o)}</option>`).join("")}`;
+  if (kind === "pos") return lab(`<select id="${id}" name="${k}" ${r}>${opts(j.positions)}</select>`);
+  if (kind === "lic") return lab(j.licTypes.length ? `<select id="${id}" name="${k}" ${r}>${opts(j.licTypes)}</select>` : `<input id="${id}" name="${k}" maxlength="60" ${r}>`);
+  if (kind.startsWith("sel:")) return lab(`<select id="${id}" name="${k}" ${r}>${opts(kind.slice(4).split("|"))}</select>`);
+  if (kind === "file") return `<div class="grid" style="gap:6px">${lab(`<input id="${id}" type="file" accept="image/*" ${r}>`)}<div id="pv_${k}"></div></div>`;
+  const a = { date: 'type="date"', past: `type="date" max="${curDate()}"`, tel: 'type="tel" inputmode="tel" autocomplete="off" maxlength="20" pattern="[0-9+ ()\\-]{6,20}"', num: 'type="number" inputmode="numeric" min="0" max="60"' }[kind] || 'maxlength="100"';
+  return lab(`<input id="${id}" name="${k}" ${a} ${r}>`);
+}
+async function renderApply() {
+  const box = (x) => { $("#app").innerHTML = `<div class="wrap" style="max-width:760px;padding-top:4vh;padding-bottom:48px">${x}</div>`; };
+  box(`<div class="empty">ກຳລັງໂຫຼດ…</div>`);
+  let j; try { j = await apc("meta", {}, true); } catch (e) { box(`<div class="card grid" style="gap:12px"><div class="err-box">${esc(e.message)}</div><button id="apr" style="justify-self:start">ລອງໃໝ່</button></div>`); $("#apr").onclick = renderApply; return; }
+  box(`<form id="apf" class="grid" style="gap:14px" autocomplete="off">
+    <div class="card row" style="gap:12px;flex-wrap:nowrap"><img src="img/icon-192.png" alt="" width="56" height="56" style="border-radius:14px;flex:none"><div><h1 style="margin:0">ໃບສະໝັກວຽກ</h1><div class="mut sm">nani logistic · ຊ່ອງທີ່ມີ <b style="color:var(--pri-t)">*</b> ຕ້ອງໃສ່</div></div></div>
+    ${AP_SECS.map(([t, fs], i) => `<fieldset class="card grid" id="sec${i}" style="gap:12px;border:0;margin:0"${t === "ໃບຂັບຂີ່" ? " hidden" : ""}><legend class="b" style="float:left;width:100%;padding:0;margin-bottom:4px;font-size:16px">${esc(t)}</legend>
+      <div class="grid g2" style="gap:12px">${fs.map((f) => apField(f, j)).join("")}</div></fieldset>`).join("")}
+    <div class="card grid" style="gap:12px">
+      <label style="display:flex;gap:10px;align-items:flex-start;min-height:44px;color:var(--ink)"><input id="ap_consent" type="checkbox" required style="width:22px;height:22px;min-height:0;flex:none;margin-top:2px"><span>ຂ້ອຍຍິນຍອມໃຫ້ບໍລິສັດເກັບ ແລະ ໃຊ້ຂໍ້ມູນນີ້ ເພື່ອພິຈາລະນາຮັບເຂົ້າເຮັດວຽກເທົ່ານັ້ນ ${apMark(1)}</span></label>
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <div id="ape" aria-live="polite"></div>
+      <button class="pri" type="submit" id="aps" style="min-height:48px">ສົ່ງໃບສະໝັກ</button></div></form>`);
+  const f = $("#apf"), P = {}, pend = {}, drvSec = $$("fieldset", f).find((x) => x.querySelector("#ap_lic_no"));
+  let dirty = false; const sq = {};
+  f.oninput = () => { dirty = true; };
+  addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); }); // a long form typed on a phone must not vanish on a stray back tap
+  const sync = () => { // the licence section and "other position" show, and are required, only when they apply
+    const pos = $("#ap_position").value, drv = j.licPositions.includes(pos);
+    drvSec.hidden = !drv; $$("[required], [data-req]", drvSec).forEach((x) => { x.dataset.req = "1"; x.required = drv; });
+    $("#w_position_other").hidden = pos !== "ອື່ນໆ"; $("#ap_position_other").required = pos === "ອື່ນໆ";
+  };
+  $("#ap_position").onchange = sync; sync();
+  for (const k of ["photo", "id_photo", "lic_photo"]) $("#ap_" + k).onchange = (ev) => {
+    const file = ev.target.files[0], my = (sq[k] = (sq[k] || 0) + 1), pv = $("#pv_" + k), mine = () => my === sq[k]; // a photo picked while the last one is still shrinking replaces it
+    P[k] = null; pend[k] = null;
+    if (!file) { pv.innerHTML = ""; return; }
+    pv.innerHTML = `<div class="xs mut">ກຳລັງກຽມຮູບ…</div>`;
+    pend[k] = licPhoto(file).then((d) => { if (mine()) { P[k] = d; pend[k] = null; pv.innerHTML = `<img src="${d}" alt="" style="max-width:100%;max-height:180px;border-radius:10px;display:block">`; } },
+      (e) => { if (mine()) { pend[k] = null; pv.innerHTML = `<div class="err-box">${esc(e.message)}</div>`; ev.target.value = ""; } });
+  };
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); $("#ape").innerHTML = "";
+    if (!f.reportValidity()) return;
+    const b = $("#aps"); b.disabled = true; b.textContent = "ກຳລັງສົ່ງ…";
+    try {
+      while (Object.values(pend).some(Boolean)) await Promise.all(Object.values(pend).filter(Boolean));
+      if (!f.reportValidity()) return; // a photo that failed was cleared above
+      const data = Object.fromEntries([...new FormData(f)].filter(([, v]) => typeof v === "string"));
+      const r = await apc("submit", { ...data, consent: $("#ap_consent").checked, photo: P.photo, id_photo: P.id_photo || null, lic_photo: drvSec.hidden ? null : P.lic_photo || null });
+      dirty = false;
+      box(`<div class="card grid" style="gap:12px;text-align:center"><div style="font-size:40px" aria-hidden="true">✅</div><h1 style="margin:0">ສົ່ງໃບສະໝັກແລ້ວ</h1>
+        <div>ບໍລິສັດຈະຕິດຕໍ່ກັບທາງເບີໂທທີ່ທ່ານໃສ່ໄວ້</div>${r.ref ? `<div class="sm mut">ເລກອ້າງອີງ: <b class="num">${esc(r.ref)}</b></div>` : ""}</div>`);
+      scrollTo(0, 0);
+    } catch (e) { $("#ape").innerHTML = `<div class="err-box">${esc(e.message)}</div>`; }
+    finally { if (b.isConnected) { b.disabled = false; b.textContent = "ສົ່ງໃບສະໝັກ"; } }
+  };
+}
+async function tabApply(m) {
+  const j = await apc("list", {}, true), f = S.cache.apF || "new";
+  const n = (s) => j.rows.filter((r) => r.status === s).length, rows = f === "all" ? j.rows : j.rows.filter((r) => r.status === f);
+  const fb = (k, l, c) => `<button class="chip${f === k ? " on" : ""}" aria-pressed="${f === k}" data-apf="${k}">${esc(l)}${c ? ` (${c})` : ""}</button>`;
+  m.innerHTML = `<section class="card grid" style="gap:12px">
+    <div class="row"><h2 style="flex:1">ໃບສະໝັກວຽກ</h2><button id="ap_cp" class="sm">ສຳເນົາລິ້ງໃບສະໝັກ</button></div>
+    <div class="sm mut">ສົ່ງລິ້ງໃຫ້ຜູ້ສະໝັກ, ກອກໄດ້ໂດຍບໍ່ຕ້ອງເຂົ້າລະບົບ: <a href="${esc(apLink())}" target="_blank" rel="noopener" style="word-break:break-all">${esc(apLink())}</a></div>
+    <div class="row" style="gap:6px">${Object.entries(AP_ST).map(([k, [l]]) => fb(k, l, n(k))).join("")}${fb("all", "ທັງໝົດ", 0)}</div>
+    ${rows.map((x) => `<button data-apid="${esc(x.id)}" class="row" style="justify-content:space-between;min-height:56px;text-align:left;gap:8px">
+      <span>${esc(x.name)}${x.nickname ? ` (${esc(x.nickname)})` : ""}<span class="xs mut" style="display:block;font-weight:400">${esc(x.position)} · ${esc(x.phone)} · ສົ່ງ ${esc(fmtDT(x.created_at))}</span></span>
+      <span class="row" style="gap:6px">${x.lic_expired ? `<span class="pill p-bad">ໃບຂັບຂີ່ໝົດອາຍຸ</span>` : ""}<span class="xs mut">ເລີ່ມໄດ້ ${esc(dmy(x.start_date))}</span><span class="pill ${AP_ST[x.status][1]}">${AP_ST[x.status][0]}</span></span></button>`).join("")
+      || `<div class="empty">${f === "new" ? "ບໍ່ມີໃບສະໝັກໃໝ່ — ສົ່ງລິ້ງຂ້າງເທິງໃຫ້ຜູ້ສະໝັກ" : "ບໍ່ມີໃບສະໝັກໃນສະຖານະນີ້"}</div>`}</section>`;
+  $$("[data-apf]", m).forEach((b) => b.onclick = () => { S.cache.apF = b.dataset.apf; renderTab(); });
+  $$("[data-apid]", m).forEach((b) => b.onclick = () => apView(b.dataset.apid));
+  $("#ap_cp", m).onclick = async () => { try { await navigator.clipboard.writeText(apLink()); toast("ສຳເນົາລິ້ງແລ້ວ"); } catch { toast("ສຳເນົາບໍ່ໄດ້ — ກົດຄ້າງທີ່ລິ້ງ ແລ້ວສຳເນົາເອງ", true); } };
+}
+async function apView(id) {
+  const still = dlgStill(); let j; try { j = await apc("get", { id }, true); } catch (e) { return fail(e); }
+  if (!still()) return;
+  const a = j.app, d = a.data, img = (src, alt) => src ? `<img src="${esc(src)}" alt="${esc(alt)}" style="width:100%;max-height:50vh;object-fit:contain;border-radius:12px;background:var(--line2);display:block">` : "";
+  const show = (k, kind) => kind === "date" || kind === "past" ? dmy(d[k]) : d[k];
+  const secs = AP_SECS.map(([t, fs]) => { const got = fs.filter(([k, , kind]) => kind !== "file" && kind !== "pos" && d[k]); return got.length ? `<div class="grid" style="gap:6px;border-top:1px solid var(--line2);padding-top:10px"><div class="b sm">${esc(t)}</div>
+    <div class="grid g2" style="gap:6px">${got.map(([k, l, kind]) => `<div><div class="xs mut">${esc(l)}</div><div>${esc(show(k, kind))}</div></div>`).join("")}</div></div>` : ""; }).join("");
+  const expired = d.lic_expires && d.lic_expires < curDate();
+  dialog({ title: "📝 " + [d.title, d.first_name, d.last_name].join(" "), wide: true, ok: "ບັນທຶກສະຖານະ", cancel: "ປິດ", body: `<div class="grid" style="gap:14px">
+    <div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><img src="${esc(a.photo)}" alt="ຮູບຖ່າຍ" width="96" height="120" style="object-fit:cover;border-radius:10px;flex:none">
+      <div class="grid" style="gap:4px"><b>${esc(a.position)}</b><span class="sm mut">ສົ່ງ ${esc(fmtDT(a.created_at))}</span><span class="pill ${AP_ST[a.status][1]}" style="justify-self:start">${AP_ST[a.status][0]}</span>${expired ? `<span class="pill p-bad" style="justify-self:start">ໃບຂັບຂີ່ໝົດອາຍຸແລ້ວ</span>` : ""}</div></div>
+    <div class="grid g2" style="gap:12px;"><label>ສະຖານະ<select id="ap_st">${Object.entries(AP_ST).map(([k, [l]]) => `<option value="${k}" ${k === a.status ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label>ໝາຍເຫດ HR (ບໍ່ບັງຄັບ)<textarea id="ap_nt" maxlength="500" rows="2">${esc(a.hr_note || "")}</textarea></label></div>
+    ${secs}
+    ${a.id_photo ? `<div class="grid" style="gap:6px"><div class="b sm">ຮູບບັດປະຈຳຕົວ</div>${img(a.id_photo, "ຮູບບັດປະຈຳຕົວ")}</div>` : ""}
+    ${a.lic_photo ? `<div class="grid" style="gap:6px"><div class="b sm">ຮູບໃບຂັບຂີ່</div>${img(a.lic_photo, "ຮູບໃບຂັບຂີ່")}</div>` : ""}
+</div>`,
+    onOk: async (r) => { await dlgBusy(() => apc("decide", { id, status: $("#ap_st", r).value, note: $("#ap_nt", r).value, version: a.version })); toast("ບັນທຶກແລ້ວ"); if (S.tab === "apply") renderTab(); } });
+}
+
 (function boot() {
+  if (new URLSearchParams(location.search).has("apply")) return renderApply(); // public application form, no login
   const emp = LS.get("hr_emp_tok");
   let hr = null; try { hr = JSON.parse(SS.get("hr_tok") || LS.get("hr_adm_tok") || "null"); } catch {}
   if (hr && hr.t) { S.role = hr.r; S.token = hr.t; startHR(); }
