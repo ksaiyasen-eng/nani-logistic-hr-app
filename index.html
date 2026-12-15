@@ -1437,11 +1437,12 @@ async function tabEmps(m) {
   $$("[data-ed]").forEach((b) => b.onclick = () => empForm(empById(b.dataset.ed)));
   $$("[data-pf]").forEach((b) => b.onclick = () => profileView(empById(b.dataset.pf)));
   $$("[data-more]").forEach((b) => b.onclick = () => { const e = empById(b.dataset.more);
-    dialog({ title: e.name, ok: "", cancel: "ປິດ", body: `<div class="grid" style="gap:8px"><button data-ap="${esc(e.id)}">👔 ຕັ້ງຫົວໜ້າຜູ້ອະນຸມັດລາ</button><button data-pin="${esc(e.id)}">🔑 ຕັ້ງ PIN ໃໝ່</button><button data-rv="${esc(e.id)}">📵 ຖອນທຸກເຄື່ອງ</button></div>` });
+    dialog({ title: e.name, ok: "", cancel: "ປິດ", body: `<div class="grid" style="gap:8px">${S.role === "admin" ? `<button data-ct="${esc(e.id)}">🖨 ພິມສັນຍາແຮງງານ</button>` : ""}<button data-ap="${esc(e.id)}">👔 ຕັ້ງຫົວໜ້າຜູ້ອະນຸມັດລາ</button><button data-pin="${esc(e.id)}">🔑 ຕັ້ງ PIN ໃໝ່</button><button data-rv="${esc(e.id)}">📵 ຖອນທຸກເຄື່ອງ</button></div>` });
     bindEmpActions($("#dlgB")); });
   bindEmpActions(m);
 }
 function bindEmpActions(root) {
+  $$("[data-ct]", root).forEach((b) => b.onclick = () => contractDialog(b.dataset.ct));
   $$("[data-ap]", root).forEach((b) => b.onclick = () => approverForm(empById(b.dataset.ap)));
   $$("[data-pin]", root).forEach((b) => b.onclick = () => dialog({ title: "ຕັ້ງ PIN ໃໝ່", ok: "ສ້າງ PIN ໃໝ່", danger: true, body: `<p>PIN ເກົ່າ ແລະ ທຸກເຄື່ອງທີ່ຈື່ໄວ້ຂອງ <b>${esc(empById(b.dataset.pin).name)}</b> ຈະໃຊ້ບໍ່ໄດ້ທັນທີ.</p>`,
     onOk: async () => { const r = await api("setPin", { id: b.dataset.pin }); showPins([r]); return false; } }));
@@ -3486,6 +3487,63 @@ function obDocDialog(emp, d, r) {
       await dlgBusy(() => apc("obSave", { emp_id: emp.id, doc: d.k, received: $("#ob_r", box).checked, note: val(box, "ob_n"), version: r?.version || 0,
         ...(photo ? { photo } : {}), remove_photo: !!$("#ob_x", box)?.checked }));
       toast("ບັນທຶກແລ້ວ"); back();
+    } });
+}
+
+/* ---------- employment contract print (owner 2026-12-15): HR fills the blanks, the app prints the owner's contract (hr-apply ctGet) ---------- */
+// end of a fixed-term contract: the day before the anniversary, so N years is never over N years
+const ctEnd = (start, years) => { if (!/^\d{4}-\d\d-\d\d$/.test(start || "") || !(years > 0)) return "";
+  const d = new Date(start + "T00:00:00Z"); d.setUTCFullYear(d.getUTCFullYear() + Number(years)); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+// {key} -> escaped value; template text is ours, every value is typed by HR
+const ctFill = (s, v) => esc(s).replace(/\{(\w+)\}/g, (_, k) => esc(v[k] ?? ""));
+const CT_REQ = { title: "ຄຳນຳໜ້າ", name: "ຊື່ ແລະ ນາມສະກຸນ", position: "ຕຳແໜ່ງ", labour: "ປະເພດການອອກແຮງງານ", years: "ໄລຍະສັນຍາ (ປີ)", start: "ວັນເລີ່ມວຽກ",
+  salary: "ເງິນເດືອນພື້ນຖານ", salary_words: "ເງິນເດືອນເປັນຕົວໜັງສື", village: "ບ້ານ", district: "ເມືອງ", province: "ແຂວງ", sign_date: "ວັນທີເຮັດສັນຍາ" };
+function ctHTML(t, v) {
+  const p = (s) => `<p>${ctFill(s, v)}</p>`;
+  return `<div class="ct"><style>.ct{font:11.5pt/1.65 "Noto Sans Lao",sans-serif;color:#000}.ct h1{text-align:center;font-size:16pt;margin:0 0 10pt}.ct h2{font-size:12pt;margin:14pt 0 4pt}
+    .ct table{width:100%;border-collapse:collapse;margin:6pt 0}.ct td{border:1px solid #000;padding:4pt 6pt;vertical-align:top}.ct td:first-child{width:38%}.ct tr{break-inside:avoid}.ct h1,.ct h2{break-after:avoid}@page{@bottom-center{content:"ໜ້າ " counter(page) " / " counter(pages);font:9pt "Noto Sans Lao",sans-serif}}.ct .en{display:block;font-size:9.5pt}
+    .ct p{margin:0 0 5pt;text-align:justify}.ct .sg{display:grid;grid-template-columns:1fr 1fr;gap:28pt 24pt;margin-top:28pt;page-break-inside:avoid}.ct .sg div{text-align:center;padding-top:44pt}
+    .ct .sg span{display:block;border-top:1px dotted #000;padding-top:4pt}</style>
+    <h1>${esc(t.TITLE)}</h1><h2>${esc(t.HEAD_TITLE)}</h2>
+    <table>${t.HEAD.map(([lo, en, val]) => `<tr><td>${esc(lo)}<span class="en">${esc(en)}</span></td><td>${ctFill(val, v)}</td></tr>`).join("")}</table>
+    ${p(t.HEAD_NOTE)}<h1 style="margin-top:16pt">${esc(t.TITLE)}</h1>${t.INTRO.map(p).join("")}
+    ${t.ARTICLES.map((a) => `<h2>${esc(a.t)}</h2>${a.p.map(p).join("")}`).join("")}
+    <div class="sg">${t.SIGN.map((s) => `<div><span>${esc(s)}</span>ຊື່: ..............................<br>ວັນທີ: ......../......../........</div>`).join("")}</div></div>`;
+}
+async function contractDialog(empId) {
+  const still = dlgStill(); let j; try { j = await apc("ctGet", { emp_id: empId }, true); } catch (e) { return fail(e); }
+  if (!still()) return;
+  const e = j.emp, t = j.tpl, sel = (id, opts) => `<select id="${id}"><option value=""></option>${opts.map((o) => `<option>${esc(o)}</option>`).join("")}</select>`;
+  const opt = apMark(false), h = (s, note = "") => `<div class="b" style="grid-column:1/-1;margin-top:6px;color:var(--ink)">${s}${note ? `<span class="xs mut" style="display:block;font-weight:400">${esc(note)}</span>` : ""}</div>`;
+  const f = (id, label, val = "", extra = "") => `<label><span>${label}</span><input id="${id}" value="${esc(val)}" ${extra}></label>`;
+  dialog({ title: "🖨 ພິມສັນຍາແຮງງານ — " + e.name, ok: "ພິມ", cancel: "ຍົກເລີກ", wide: true, body: `<div class="grid" style="gap:12px">
+    <div class="xs mut">ຂໍ້ມູນດຶງຈາກລະບົບແລ້ວ — ກວດ ແລະ ຕື່ມຊ່ອງທີ່ວ່າງ (ທຸກຊ່ອງຕ້ອງໃສ່ ຍົກເວັ້ນທີ່ບອກວ່າ ບໍ່ບັງຄັບ). ບໍ່ບັນທຶກຫຍັງ: ພິມອອກມາ 2 ສະບັບ ແລ້ວເຊັນ.</div>
+    <div class="grid g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+      ${h("ຜູ້ອອກແຮງງານ")}<label>ຄຳນຳໜ້າ${sel("ct_title", ["ທ້າວ", "ນາງ"])}</label>${f("ct_name", "ຊື່ ແລະ ນາມສະກຸນ", e.name, 'maxlength="80"')}
+      ${f("ct_nat", "ສັນຊາດ" + opt, "ລາວ", 'maxlength="40"')}${f("ct_phone", "ໂທລະສັບ" + opt, e.phone || "", 'maxlength="20" type="tel"')}
+      ${h("ວຽກ")}${f("ct_position", "ຕຳແໜ່ງ", e.position, 'maxlength="60"')}${f("ct_report", "ລາຍງານຫາ" + opt, e.approver || "ບໍລິສັດ", 'maxlength="80"')}
+      <label>ປະເພດການອອກແຮງງານ (ມາດຕາ 5)${sel("ct_labour", t.LABOUR)}</label>${f("ct_other", "ສະຖານທີ່ເຮັດວຽກນອກສຳນັກງານ" + opt, "", 'maxlength="120"')}
+      ${h("ໄລຍະສັນຍາ")}<label>ໄລຍະສັນຍາ (ປີ)${sel("ct_years", Array.from({ length: t.MAX_YEARS }, (_, i) => String(i + 1)))}</label>
+      ${f("ct_start", "ວັນເລີ່ມວຽກ", e.start_date || "", 'type="date"')}<label>ວັນສິ້ນສຸດສັນຍາ (ລະບົບຄິດໃຫ້)<input id="ct_end" readonly tabindex="-1" placeholder="ເລືອກໄລຍະສັນຍາ ແລະ ວັນເລີ່ມວຽກກ່ອນ" style="background:transparent;border-style:dashed"></label>
+      ${h("ເງິນເດືອນ")}${f("ct_salary", "ເງິນເດືອນພື້ນຖານ (ກີບ)", e.base_salary ?? "", 'type="number" min="0" inputmode="numeric"')}${f("ct_words", "ເງິນເດືອນເປັນຕົວໜັງສື", "", 'maxlength="120" placeholder="ເຊັ່ນ ສາມລ້ານຫ້າແສນ"')}
+      ${f("ct_bank", "ທະນາຄານ ແລະ ເລກບັນຊີ" + opt, [e.bank, e.account_no].filter(Boolean).join(" "), 'maxlength="80" autocomplete="off"')}
+      ${h("ທີ່ຢູ່", e.address ? "ໃນຂໍ້ມູນສ່ວນຕົວ: " + e.address : "")}${f("ct_village", "ບ້ານ", "", 'maxlength="80"')}${f("ct_district", "ເມືອງ", "", 'maxlength="80"')}
+      ${f("ct_province", "ແຂວງ", "", 'maxlength="80" placeholder="ເຊັ່ນ ນະຄອນຫຼວງວຽງຈັນ"')}
+      ${h("ເຊັນສັນຍາ")}${f("ct_sign", "ວັນທີເຮັດສັນຍາ", j.today, 'type="date"')}
+    </div><style>#dlgB [aria-invalid=true]{border-color:var(--acc)}</style></div>`,
+    onOpen: (r) => { const u = () => { $("#ct_end", r).value = dmy(ctEnd(val(r, "ct_start"), Number(val(r, "ct_years")))) || ""; }; $("#ct_start", r).onchange = u; $("#ct_years", r).onchange = u; u(); },
+    onOk: (r) => {
+      const v = { title: val(r, "ct_title"), name: val(r, "ct_name"), position: val(r, "ct_position"), report: val(r, "ct_report"), labour: val(r, "ct_labour"),
+        years: val(r, "ct_years"), start: val(r, "ct_start"), salary: val(r, "ct_salary"), salary_words: val(r, "ct_words"), bank: val(r, "ct_bank"), other_place: val(r, "ct_other"),
+        nationality: val(r, "ct_nat"), phone: val(r, "ct_phone"), village: val(r, "ct_village"), district: val(r, "ct_district"), province: val(r, "ct_province"), sign_date: val(r, "ct_sign") };
+      const miss = Object.keys(CT_REQ).filter((k) => !String(v[k] || "").trim() || (k === "salary" && !(Number(v.salary) > 0))); // 0 = no salary in the system yet
+      const fid = (k) => "#ct_" + ({ salary_words: "words", sign_date: "sign" }[k] || k);
+      Object.keys(CT_REQ).forEach((k) => { const x = $(fid(k), r); if (!x) return; const bad = miss.includes(k); x.setAttribute("aria-invalid", bad); bad ? x.setAttribute("aria-describedby", "dlgE") : x.removeAttribute("aria-describedby"); });
+      // shown in the footer next to ພິມ: on a phone the end of the form is off screen
+      if (miss.length) { $(fid(miss[0]), r)?.focus(); throw new Error("ຕື່ມ " + miss.length + " ຊ່ອງທີ່ຂອບແດງກ່ອນພິມ: " + miss.map((k) => CT_REQ[k]).join(", ")); }
+      const end = ctEnd(v.start, Number(v.years));
+      doPrint(ctHTML(t, { ...v, start: dmy(v.start), end: dmy(end), sign_date: dmy(v.sign_date), salary: fmt(Number(v.salary)), other_place: v.other_place || "—" }));
+      addEventListener("afterprint", () => { $("#print").innerHTML = ""; }, { once: true }); // the full account number does not stay in the page
     } });
 }
 
