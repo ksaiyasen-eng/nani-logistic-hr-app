@@ -1778,6 +1778,7 @@ const deptBy = (id) => H.st.departments.find((d) => d.id === id);
 const posJd = () => S.cache.settings?.positionJd || {};
 const jdOfPos = (p, map = posJd()) => { p = (p || "").trim(); if (!p) return null; if (map[p] && jdBy(map[p])) return map[p]; const j = H.st.jds.find((x) => (x.title || "").trim() === p); return j ? j.id : null; };
 const empsOfJd = (id) => (S.cache.emps || []).filter((e) => e.active && jdOfPos(e.position) === id);
+const viewersOf = (d) => { const ids = new Set(d.viewEmpIds || []); return (S.cache.emps || []).filter((e) => e.active && (ids.has(e.id) || (d.jdIds || []).includes(jdOfPos(e.position)))); };
 const deptsOfJd = (id) => H.st.departments.filter((d) => (d.jdIds || []).includes(id));
 const blank = (v) => !v || v === "____";
 const hid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1842,7 +1843,7 @@ const jdGroups = (g) => (g || []).map((x) => `${x.heading ? `<div class="b" styl
 async function tabLinks(m) {
   await hubLoad(); const st = H.st, done = doneToday(), adm = hAdmin(), q = H.lq.toLowerCase();
   if (H.lf !== "all" && !deptBy(H.lf)) H.lf = "all";
-  const list = st.departments.filter((d) => H.lf === "all" || d.id === H.lf).map((d) => ({ d, links: (d.links || []).filter((l) => !q || d.name.toLowerCase().includes(q) || (l.title || "").toLowerCase().includes(q)) })).filter((x) => !q || x.links.length);
+  const list = st.departments.filter((d) => (adm || S.role !== "emp" || (d.links || []).length) && (H.lf === "all" || d.id === H.lf)).map((d) => ({ d, links: (d.links || []).filter((l) => !q || d.name.toLowerCase().includes(q) || (l.title || "").toLowerCase().includes(q)) })).filter((x) => !q || x.links.length);
   m.innerHTML = `<div class="grid" style="gap:14px">${staleBox()}
     <div class="row"><div style="flex:1;min-width:200px"><h2>ລິ້ງວຽກ</h2><div class="sm mut">ຕິກ ✓ ເມື່ອເຮັດແລ້ວ — ລ້າງໃໝ່ທຸກມື້ ແລະ ເກັບໃນເຄື່ອງນີ້ເທົ່ານັ້ນ</div></div>${adm ? `<button class="sm" data-dadd>+ ພະແນກ</button>` : ""}${hAdminBtn()}</div>
     <input type="search" id="lq" value="${esc(H.lq)}" placeholder="ຄົ້ນຫາຊື່ວຽກ ຫຼື ພະແນກ" aria-label="ຄົ້ນຫາ">
@@ -1853,6 +1854,7 @@ async function tabLinks(m) {
         <div class="row" style="flex-wrap:nowrap"><h3 style="flex:1">${esc(d.name)}</h3><span class="pill ${all.length && n === all.length ? "p-ok" : ""}" aria-label="ເຮັດແລ້ວ ${n} ຈາກ ${all.length}">${n}/${all.length}</span>
           ${adm ? `<button class="sm" data-dmv="${esc(d.id)}|-1" aria-label="ຍ້າຍຂຶ້ນ">↑</button><button class="sm" data-dmv="${esc(d.id)}|1" aria-label="ຍ້າຍລົງ">↓</button><button class="sm" data-ded="${esc(d.id)}">ແກ້ໄຂ</button>` : ""}</div>
         ${ppl.length ? `<div class="xs mut">ຜູ້ຮັບຜິດຊອບ: ${ppl.map((e) => esc(e.name)).join(", ")}</div>` : ""}
+        ${adm ? `<div class="xs mut">👁 ເຫັນໄດ້: ${esc(viewersOf(d).map((e) => e.name).join(", ") || "ແອດມິນເທົ່ານັ້ນ")}</div>` : ""}
         <div class="grid" style="gap:6px">${links.map((l) => linkRow(l, done, adm ? `<button class="sm" data-lmv="${esc(d.id)}|${esc(l.id)}|-1" aria-label="ຍ້າຍຂຶ້ນ">↑</button><button class="sm" data-led="${esc(d.id)}|${esc(l.id)}">ແກ້</button>` : "")).join("") || `<div class="sm mut">ຍັງບໍ່ມີລິ້ງ</div>`}</div>
         ${adm ? `<button class="sm" data-ladd="${esc(d.id)}" style="justify-self:start">+ ລິ້ງ</button>` : ""}
         <div class="row" style="gap:6px;border-top:1px solid var(--line2);padding-top:10px"><button class="sm" data-gdocs="${esc(d.id)}">ເອກະສານພະແນກ</button>${(d.jdIds || []).map(jdBy).filter(Boolean).map((j) => `<button class="sm" data-gjd="${esc(j.id)}">JD: ${esc(j.title)}</button>`).join("")}</div></section>`;
@@ -1874,6 +1876,8 @@ function editDept(id) {
   const d = id ? deptBy(id) : null, hasPin = d && H.pins.has(d.id);
   dialog({ title: d ? "ແກ້ໄຂພະແນກ" : "ເພີ່ມພະແນກ", ok: "ບັນທຶກ", body: `<div class="grid" style="gap:12px"><label>ຊື່ພະແນກ<input id="dn" value="${esc(d?.name || "")}" maxlength="80"></label>
     <div class="grid" style="gap:2px"><div class="sm mut" style="font-weight:500">ຕຳແໜ່ງ (JD) ທີ່ຮັບຜິດຊອບພະແນກນີ້</div>${H.st.jds.map((j) => chk(`data-dj="${esc(j.id)}"`, (d?.jdIds || []).includes(j.id), `${esc(j.title)} <span class="xs mut">${empsOfJd(j.id).length} ຄົນ</span>`)).join("")}</div>
+    <details${(d?.viewEmpIds || []).length ? " open" : ""}><summary class="sm" style="font-weight:500;cursor:pointer;min-height:44px;display:flex;align-items:center">👁 ໃຫ້ເຫັນຕື່ມ (ເລືອກລາຍຄົນ) <span class="xs mut" style="font-weight:400;margin-left:6px">ຕຳແໜ່ງທີ່ຕິກຂ້າງເທິງເຫັນຢູ່ແລ້ວ · ບໍ່ເລືອກໃຜ = ແອດມິນເທົ່ານັ້ນ</span></summary>
+      <div class="grid" style="gap:2px">${(S.cache.emps || []).filter((e) => e.active).map((e) => chk(`data-dv="${esc(e.id)}"`, (d?.viewEmpIds || []).includes(e.id), `${esc(e.name)} <span class="xs mut">${esc(e.position || "")}</span>`)).join("")}</div></details>
     <label>PIN ${hasPin ? "ໃໝ່ (ມີແລ້ວ — ເວັ້ນວ່າງ = ບໍ່ປ່ຽນ)" : "(ຍັງບໍ່ມີ)"}<input id="dpin" inputmode="numeric" autocomplete="off" placeholder="ຢ່າງໜ້ອຍ 4 ຕົວ · ແນະນຳ 6 ຫຼັກ"></label>
     ${hasPin ? chk('id="dpx"', false, "ລຶບ PIN (ເປີດເອກະສານໄດ້ສະເພາະແອດມິນ)") : ""}
     ${d ? `<button type="button" class="sm" id="ddel" style="justify-self:start;color:var(--acc)">ລຶບພະແນກນີ້</button>` : ""}</div>`,
@@ -1882,8 +1886,8 @@ function editDept(id) {
     onOk: async (r) => {
       const name = val(r, "dn"), pin = val(r, "dpin"), del = !!$("#dpx", r)?.checked;
       if (!name) throw new Error("ກະລຸນາໃສ່ຊື່ພະແນກ"); if (pin && pin.length < 4) throw new Error(ERR.pin_too_short);
-      const jdIds = $$("[data-dj]", r).filter((c) => c.checked).map((c) => c.dataset.dj);
-      let x = d; if (!x) { x = { id: hid("dept-"), name, icon: "fa-folder", color: "bg-blue-600", jdIds, links: [] }; H.st.departments.push(x); } else Object.assign(x, { name, jdIds });
+      const jdIds = $$("[data-dj]", r).filter((c) => c.checked).map((c) => c.dataset.dj), viewEmpIds = $$("[data-dv]", r).filter((c) => c.checked).map((c) => c.dataset.dv);
+      let x = d; if (!x) { x = { id: hid("dept-"), name, icon: "fa-folder", color: "bg-blue-600", jdIds, viewEmpIds, links: [] }; H.st.departments.push(x); } else Object.assign(x, { name, jdIds, viewEmpIds });
       await hubSave();
       if (pin || del) { const j = await hpost(HUB, { action: "setPin", token: hAdmin(), deptId: x.id, pin: del ? "" : pin }); H.pins = new Set(j.pins || []); }
       toast("ບັນທຶກແລ້ວ"); renderTab();
@@ -2262,10 +2266,12 @@ async function loadMyJob(me) {
   if (!$("#myjob")) return;
   try { await hubLoad(); } catch { return; }
   const el = $("#myjob"); if (!el || !me?.emp) return;
-  const jid = jdOfPos(me.emp.position, me.settings?.positionJd || {}), j = jid && jdBy(jid); if (!j) return;
-  const dps = deptsOfJd(j.id), done = doneToday(), steps = H.st.workflow.map((w, k) => ({ w, k })).filter((x) => x.w.jdId === j.id);
+  const jid = jdOfPos(me.emp.position, me.settings?.positionJd || {}), j = (jid && jdBy(jid)) || {};
+  // the server sends links only for the groups this person may see (chosen by position or by name, owner 2026-12-18)
+  const dps = H.st.departments.filter((d) => (d.links || []).length), done = doneToday(), steps = j.id ? H.st.workflow.map((w, k) => ({ w, k })).filter((x) => x.w.jdId === j.id) : [];
+  if (!j.id && !dps.length) return;
   el.hidden = false;
-  el.innerHTML = `<div class="row" style="justify-content:space-between"><h2>ໜ້າທີ່ຂອງຂ້ອຍ</h2><span class="pill p-pri">${esc(j.title)}</span></div>
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><h2>ໜ້າທີ່ຂອງຂ້ອຍ</h2>${j.title ? `<span class="pill p-pri">${esc(j.title)}</span>` : ""}</div>
     ${j.summary ? `<p class="sm" style="margin:0;text-wrap:pretty">${esc(j.summary)}</p>` : ""}
     ${dps.map((d) => { const n = (d.links || []).filter((l) => done.ids[l.id]).length; return `<div class="grid" style="gap:6px"><div class="row" style="justify-content:space-between"><b class="sm">${esc(d.name)} <span class="xs mut" style="font-weight:400">ເຮັດແລ້ວ ${n}/${(d.links || []).length}</span></b><button class="sm" data-mdoc="${esc(d.id)}">ເອກະສານ</button></div>${(d.links || []).map((l) => linkRow(l, done)).join("")}</div>`; }).join("")}
     ${steps.length ? `<div class="xs mut">ຂັ້ນຕອນວຽກຂອງຂ້ອຍ: ${steps.map((x) => `ຂັ້ນ ${x.k + 1} ${esc(x.w.what)}`).join(" · ")}</div>` : ""}
