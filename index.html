@@ -868,7 +868,7 @@ function advForm(m) {
     <div class="xs mut">${m.hasApprover ? "ຫົວໜ້າອະນຸມັດກ່ອນ ແລ້ວ HR ອະນຸມັດ ແລະ ຈ່າຍເງິນ" : "ທ່ານບໍ່ມີຫົວໜ້າ — ຄຳຂໍໄປຫາ HR ໂດຍກົງ"}</div></div>`,
     onOpen: (r) => {
       $("#dlgC").onclick = () => myAdvDialog(m);
-      const amt = () => num(val(r, "aa").replace(/,/g, ""));
+      const amt = () => num(val(r, "aa").replace(/\D/g, ""));
       const draw = () => { $("#ap", r).textContent = amt() > 0 ? advPlan(amt(), val(r, "an"), val(r, "as")).map(([mo, v]) => `${monthLabel(mo)} ${fmt(v)} ₭`).join(" · ") : ""; };
       r.addEventListener("input", draw); r.addEventListener("change", draw);
       api("advMine").then((j) => {
@@ -877,8 +877,8 @@ function advForm(m) {
       }).catch(() => {}); // the warning is a help only; the form works without it
     },
     onOk: async (r) => {
-      const amount = num(val(r, "aa").replace(/,/g, ""));
-      if (!(amount > 0)) throw new Error("ໃສ່ຈຳນວນເງິນ");
+      const amount = num(val(r, "aa").replace(/\D/g, "")); // kip has no decimals: dots, commas and spaces are digit separators
+      if (/[^\d.,\s]/.test(val(r, "aa")) || !(amount > 0)) throw new Error("ໃສ່ຈຳນວນເງິນເປັນຕົວເລກ ເຊັ່ນ 1.000.000");
       if (!val(r, "ar")) throw new Error("ໃສ່ເຫດຜົນ");
       const j = await api("advSubmit", { amount, installments: num(val(r, "an")), startMonth: val(r, "as"), reason: val(r, "ar") });
       toast("ສົ່ງແລ້ວ · " + j.docNo); setTimeout(() => myAdvDialog(m), 0);
