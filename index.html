@@ -958,14 +958,14 @@ const b64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.
 
 /* leave form: employee self (empId null) or HR on behalf */
 const LEAVE_DATES_BAD = "ຫາວັນທີ ຕ້ອງບໍ່ກ່ອນ ແຕ່ວັນທີ — ເລືອກວັນທີໃໝ່";
-function leaveForm(empId, empList, onBack) {
+function leaveForm(empId, empList, onBack, noApHint) {
   const types = (S.me?.settings.leaveTypes || S.cache.settings?.leaveTypes || []).filter((t) => t.active !== false);
   const sickN = S.me ? S.me.settings.sickDocAfterDays : S.cache.settings?.sickDocAfterDays;
   // own form: show the person's own quota (0 when they have no paid leave); HR form: the general quota
   const qOf = (t) => { const b = !empList && S.me?.balances?.find((x) => x.k === t.k); return b ? b.quota : t.quota; };
   const today = curDate();
   dialog({ title: empId === undefined ? "ບັນທຶກລາແທນພະນັກງານ" : "ຂໍລາ", ok: "ສົ່ງໃບລາ", body: `<div class="grid" style="gap:10px">
-    ${empList ? `<label>ພະນັກງານ<select id="fe">${empList.map((e) => `<option value="${esc(e.id)}">${esc(e.emp_code)} · ${esc(e.name)}</option>`).join("")}</select></label>` : ""}
+    ${empList ? `<label>ພະນັກງານ<select id="fe">${empList.map((e) => `<option value="${esc(e.id)}">${esc(e.emp_code)} · ${esc(e.name)}</option>`).join("")}</select></label>${noApHint ? `<div class="xs mut">ບໍ່ເຫັນຊື່? ຄົນທີ່ບໍ່ມີຫົວໜ້າ ບັນທຶກຜ່ານປຸ່ມ "ກໍລະນີຍົກເວັ້ນ (ບໍ່ມີຫົວໜ້າ)"</div>` : ""}` : ""}
     <label>ປະເພດລາ<select id="ft">${types.map((t) => `<option value="${esc(t.k)}">${esc(t.name)}${qOf(t) ? ` (${qOf(t)} ວັນ/ປີ)` : ""}</option>`).join("")}</select></label>
     <div class="grid g2"><label>ແຕ່ວັນທີ<input type="date" id="ff" value="${today}"></label><label>ຫາວັນທີ<input type="date" id="fto" value="${today}"></label></div>
     <label>ຄື່ງວັນ<select id="fh"><option value="none">ເຕັມວັນ</option><option value="am">ຄື່ງເຊົ້າ</option><option value="pm">ຄື່ງບ່າຍ</option></select></label>
@@ -2747,7 +2747,7 @@ async function tabLeave(m) {
     ${emps.map((e) => `<tr><td>${esc(e.name)}</td>${(j.balances[e.id] || []).map((b) => `<td class="num">${b.quota ? `${fmtD(b.used)} / ${fmtD(b.quota)}` : fmtD(b.used)}${b.pending ? ` <span class="xs mut">+${fmtD(b.pending)}</span>` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section></div>`;
   $("#ly").onchange = () => { S.cache.leaveYear = +$("#ly").value; renderTab(); };
   $("#ls").onchange = () => { S.cache.leaveSt = $("#ls").value; renderTab(); };
-  $("#lb").onclick = () => leaveForm(undefined, emps.filter((e) => e.approver_id));
+  $("#lb").onclick = () => leaveForm(undefined, emps.filter((e) => e.approver_id), undefined, noAp.length > 0);
   $("#lx") && ($("#lx").onclick = () => dialog({ title: "ບັນທຶກລາກໍລະນີຍົກເວັ້ນ", ok: "ບັນທຶກ", body: `<div class="grid" style="gap:10px"><div class="warn-box">ສຳລັບຜູ້ອຳນວຍການ/ເຈົ້າຂອງທີ່ບໍ່ມີຫົວໜ້າ. ຈະຖືກບັນທຶກເປັນ "ອະນຸມັດ (ກໍລະນີຍົກເວັ້ນ)" ພ້ອມເຫດຜົນໃນ audit.</div>
     <label>ພະນັກງານ<select id="xe">${noAp.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("")}</select></label>
     <label>ປະເພດ<select id="xt">${j.leaveTypes.map((t) => `<option value="${esc(t.k)}">${esc(t.name)}</option>`).join("")}</select></label>
