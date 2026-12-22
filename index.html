@@ -961,10 +961,12 @@ const LEAVE_DATES_BAD = "ຫາວັນທີ ຕ້ອງບໍ່ກ່ອນ
 function leaveForm(empId, empList, onBack) {
   const types = (S.me?.settings.leaveTypes || S.cache.settings?.leaveTypes || []).filter((t) => t.active !== false);
   const sickN = S.me ? S.me.settings.sickDocAfterDays : S.cache.settings?.sickDocAfterDays;
+  // own form: show the person's own quota (0 when they have no paid leave); HR form: the general quota
+  const qOf = (t) => { const b = !empList && S.me?.balances?.find((x) => x.k === t.k); return b ? b.quota : t.quota; };
   const today = curDate();
   dialog({ title: empId === undefined ? "ບັນທຶກລາແທນພະນັກງານ" : "ຂໍລາ", ok: "ສົ່ງໃບລາ", body: `<div class="grid" style="gap:10px">
     ${empList ? `<label>ພະນັກງານ<select id="fe">${empList.map((e) => `<option value="${esc(e.id)}">${esc(e.emp_code)} · ${esc(e.name)}</option>`).join("")}</select></label>` : ""}
-    <label>ປະເພດລາ<select id="ft">${types.map((t) => `<option value="${esc(t.k)}">${esc(t.name)}${t.quota ? ` (${t.quota} ວັນ/ປີ)` : ""}</option>`).join("")}</select></label>
+    <label>ປະເພດລາ<select id="ft">${types.map((t) => `<option value="${esc(t.k)}">${esc(t.name)}${qOf(t) ? ` (${qOf(t)} ວັນ/ປີ)` : ""}</option>`).join("")}</select></label>
     <div class="grid g2"><label>ແຕ່ວັນທີ<input type="date" id="ff" value="${today}"></label><label>ຫາວັນທີ<input type="date" id="fto" value="${today}"></label></div>
     <label>ຄື່ງວັນ<select id="fh"><option value="none">ເຕັມວັນ</option><option value="am">ຄື່ງເຊົ້າ</option><option value="pm">ຄື່ງບ່າຍ</option></select></label>
     <label>ເຫດຜົນ<textarea id="fr" maxlength="500"></textarea></label>
@@ -1418,7 +1420,7 @@ async function tabEmps(m) {
     <div class="mut sm">${list.length} ຄົນ</div>
     <div class="tw"><table class="et"><thead><tr><th>ພະນັກງານ</th>${pay ? `<th class="num">ເງິນເດືອນ</th>` : ""}<th>ບັນຊີ</th><th>PIN</th><th></th></tr></thead>
     <tbody>${list.length ? list.map((e) => `<tr style="${e.active ? "" : "opacity:.5"}">
-      <td><div class="ep">${avatar(S.cache.photos?.[e.id], e.name, 38)}<div><div class="b">${esc(e.name)}${e.active ? "" : ` <span class="pill">ອອກແລ້ວ</span>`}</div><div class="xs mut">${esc(e.emp_code)} · ${esc(e.position || "—")}${multiDept ? ` · ${esc(e.dept || "")}` : ""}</div><div class="xs mut">👔 ${esc(e.approver_name || "ບໍ່ມີຫົວໜ້າ")}${e.delegate_name ? ` · ແທນ: ${esc(e.delegate_name)} ຮອດ ${esc(dmy(e.delegate_until))}` : ""}${(e.scan_sites || []).length && (S.cache.settings?.sites || []).length ? ` · 📍 ${esc(S.cache.settings.sites.filter((t) => e.scan_sites.includes(t.id)).map((t) => t.name).join(", ") || "ທຸກບ່ອນ")}` : ""}</div></div></div></td>
+      <td><div class="ep">${avatar(S.cache.photos?.[e.id], e.name, 38)}<div><div class="b">${esc(e.name)}${e.emp_type === "part" ? ` <span class="pill">ພາດທາມ</span>` : ""}${e.active ? "" : ` <span class="pill">ອອກແລ້ວ</span>`}</div><div class="xs mut">${esc(e.emp_code)} · ${esc(e.position || "—")}${multiDept ? ` · ${esc(e.dept || "")}` : ""}</div><div class="xs mut">👔 ${esc(e.approver_name || "ບໍ່ມີຫົວໜ້າ")}${e.delegate_name ? ` · ແທນ: ${esc(e.delegate_name)} ຮອດ ${esc(dmy(e.delegate_until))}` : ""}${(e.scan_sites || []).length && (S.cache.settings?.sites || []).length ? ` · 📍 ${esc(S.cache.settings.sites.filter((t) => e.scan_sites.includes(t.id)).map((t) => t.name).join(", ") || "ທຸກບ່ອນ")}` : ""}</div></div></div></td>
       ${pay ? `<td class="num"><div class="b">${fmt(e.base_salary)}</div><div class="xs mut">ປສ ${fmt(e.sso_base)} · ທີມ ${fmt(e.team_deposit)}</div></td>` : ""}
       <td class="sm">${esc(e.bank)} <span data-acc="${esc(e.id)}">${esc(e.account_no || "—")}</span>${e.has_account && pay ? ` <button class="sm ib" data-rev="${esc(e.id)}" title="ສະແດງເລກບັນຊີເຕັມ" aria-label="ສະແດງເລກບັນຊີເຕັມ">👁</button>` : ""}</td>
       <td>${e.has_pin ? `<span class="pill p-ok">✓ ມີ</span>` : `<span class="pill p-warn">ບໍ່ມີ</span>`}</td>
@@ -1463,12 +1465,14 @@ function empForm(e) {
     <label>ຖານຄ່າຈ້າງປະກັນສັງຄົມ (₭)<input id="e_sso" type="number" min="0" value="${esc(x.sso_base ?? 0)}"><span class="xs" id="e_ssov"></span></label><label>ເງິນຝາກທີມຂົນສົ່ງ/ເດືອນ (₭)<input id="e_dep" type="number" min="0" value="${esc(x.team_deposit ?? 0)}"></label>
     <label>ທະນາຄານ<input id="e_bank" value="${esc(x.bank)}"></label><label>ຊື່ເຈົ້າຂອງບັນຊີ<input id="e_an" value="${esc(x.account_name)}"></label>
     <label>ເລກບັນຊີ${e && e.has_account ? " (ປະວ່າງໄວ້ = ບໍ່ປ່ຽນ)" : ""}<input id="e_acc" inputmode="numeric" autocomplete="off"></label><label>ວັນເລີ່ມວຽກ<input id="e_sd" type="date" value="${esc(x.start_date || "")}"></label>
-    <label>ວັນສິ້ນສຸດ<input id="e_ed" type="date" value="${esc(x.end_date || "")}"></label><label>ສະຖານະ<select id="e_act"><option value="1">ເຮັດວຽກ</option><option value="0" ${x.active ? "" : "selected"}>ປິດໃຊ້ງານ</option></select></label></div>
+    <label>ວັນສິ້ນສຸດ<input id="e_ed" type="date" value="${esc(x.end_date || "")}"></label><label>ສະຖານະ<select id="e_act"><option value="1">ເຮັດວຽກ</option><option value="0" ${x.active ? "" : "selected"}>ປິດໃຊ້ງານ</option></select></label>
+    <label>ປະເພດພະນັກງານ<select id="e_type"><option value="full">ປະຈຳ</option><option value="part" ${x.emp_type === "part" ? "selected" : ""}>ພາດທາມ</option></select></label><label>ລາພັກໄດ້ເງິນ<select id="e_pl"><option value="1">ມີສິດ (ຕາມໂຄຕາ)</option><option value="0" ${x.paid_leave === false ? "selected" : ""}>ບໍ່ມີສິດ — ລາທຸກມື້ບໍ່ໄດ້ເງິນ</option></select></label></div>
     ${(s.sites || []).length ? `<div class="grid" style="gap:6px;margin-top:10px"><div class="sm" style="font-weight:500">📍 ສະແກນໄດ້ທີ່ <span class="xs mut" style="font-weight:400">ບໍ່ຕິກ = ທຸກບ່ອນ</span></div><div class="row">${s.sites.map((t) => `<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-esite="${esc(t.id)}" ${(x.scan_sites || []).includes(t.id) ? "checked" : ""} style="width:auto;min-height:0">${esc(t.name)}</label>`).join("")}</div></div>` : ""}`,
     onOpen: (r) => { const u = () => $("#e_ssov", r).textContent = "ປະກັນສັງຄົມ = " + fmt(num($("#e_sso", r).value) * num(s.rates?.ssoRate ?? 0.055)) + " ₭/ເດືອນ"; $("#e_sso", r).oninput = u; u(); },
     onOk: async (r) => {
       const emp = { id: e?.id, version: e?.version, emp_code: val(r, "e_code"), name: val(r, "e_name"), dept: val(r, "e_dept"), position: val(r, "e_pos"), base_salary: num(val(r, "e_base")), work_days: num(val(r, "e_wd")) || 26,
-        sso_base: num(val(r, "e_sso")), team_deposit: num(val(r, "e_dep")), bank: val(r, "e_bank"), account_name: val(r, "e_an"), start_date: val(r, "e_sd") || null, end_date: val(r, "e_ed") || null, active: val(r, "e_act") === "1" };
+        sso_base: num(val(r, "e_sso")), team_deposit: num(val(r, "e_dep")), bank: val(r, "e_bank"), account_name: val(r, "e_an"), start_date: val(r, "e_sd") || null, end_date: val(r, "e_ed") || null, active: val(r, "e_act") === "1",
+        emp_type: val(r, "e_type"), paid_leave: val(r, "e_pl") === "1" };
       if ((s.sites || []).length) emp.scan_sites = $$("[data-esite]", r).filter((c) => c.checked).map((c) => c.dataset.esite);
       if (!emp.id || val(r, "e_acc")) emp.account_no = val(r, "e_acc");
       if (emp.emp_code === emp.name) throw new Error("ລະຫັດພະນັກງານຕ້ອງບໍ່ແມ່ນຊື່");
