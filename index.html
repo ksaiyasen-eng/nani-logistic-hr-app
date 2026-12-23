@@ -1385,17 +1385,42 @@ async function tabHome(m) {
     </div>
     <div class="grid g2">
       <section class="card grid" style="gap:8px"><div class="row" style="justify-content:space-between"><h2>ກະດານມື້ນີ້ ${esc(dmy(board.date))}</h2><span class="xs mut">ອັບເດດທຸກ 60 ວິ</span></div>
+        ${isAdmin() ? `<button id="ccs" data-ui="secondary" style="justify-self:start;min-height:44px">📤 ແຊຣ໌ບັດທີມລົດ</button>` : ""}
         <div class="tw" style="max-height:420px"><table><thead><tr><th>ພະນັກງານ</th><th>ສະຖານະ</th><th>ເຂົ້າ</th><th>ອອກ</th><th>ທຸງ</th></tr></thead><tbody id="bd">${boardRows(br)}</tbody></table></div></section>
       ${mj ? `<section class="card grid" style="gap:8px"><h2>ສຸດທິ Top 10</h2>${top.length ? top.map((r) => `<div><div class="row sm" style="justify-content:space-between"><span>${esc(r.name)}</span><span class="num">${fmt(r.computed.net)}</span></div><div class="bar" style="width:${Math.max(2, r.computed.net / mx * 100)}%"></div></div>`).join("") : `<div class="empty">ຍັງບໍ່ມີຂໍ້ມູນເດືອນນີ້</div>`}
         <h3 style="margin-top:10px">ສັດສ່ວນເງິນຫັກ</h3>${dedBreak(rows)}</section>` : ""}
     </div>
     ${mj ? `<section class="card grid" style="gap:8px"><h2>ລາຍການຕິດຕາມ</h2>${watch.length ? `<div class="tw"><table><thead><tr><th>ພະນັກງານ</th><th class="num">ວັນຂາດ</th><th class="num">ເບີກລ່ວງໜ້າ</th><th>ເລກບັນຊີ</th></tr></thead><tbody>${watch.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${fmtD(r.absent_days)}</td><td class="num">${fmt(r.advance)}</td><td>${r.has_account ? "✓" : `<span class="pill p-bad">ບໍ່ມີ</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="mut sm">ບໍ່ມີລາຍການ</div>`}</section>` : ""}
   </div>`;
+  if ($("#ccs")) $("#ccs").onclick = (e) => crewCardShare(e.currentTarget);
   pollT = setInterval(async () => {
     if (document.visibilityState !== "visible" || pollBusy || S.tab !== "home") return;
     pollBusy = true;
     try { const b = await api("attendanceBoard", { date: curDate() }); const el = $("#bd"); if (el) el.innerHTML = boardRows(b.rows.filter((r) => !S.dept || inDept(empById(r.id) || {}))); } catch {} finally { pollBusy = false; }
   }, 60000);
+}
+// today's truck-crew card, the same picture the bot sent to the Telegram group; HR shares it to WhatsApp by hand.
+// The picture is loaded before the pop-up opens: iPhones only allow navigator.share straight from a tap
+async function crewCardShare(btn) {
+  const still = dlgStill();
+  btn.disabled = true;
+  try {
+    let j;
+    try { j = await post(API.replace("/hr-api", "/hr-report"), "application/json", JSON.stringify({ action: "crewCardPhoto", token: S.token }), true); }
+    catch { throw new Error("ເຊື່ອມຕໍ່ອິນເຕີເນັດບໍ່ໄດ້ — ກວດເນັດແລ້ວລອງໃໝ່"); }
+    if (!still()) return;
+    if (j.error === "unauthorized") return logout(ERR.unauthorized);
+    if (!j.ok) throw new Error({ no_card: "ມື້ນີ້ຍັງບໍ່ມີບັດທີມລົດ — ບັດອອກປະມານ 08:45 ວັນຈັນ–ເສົາ", no_photo: "ບັດມື້ນີ້ສົ່ງເຂົ້າ Telegram ແລ້ວ ແຕ່ແອັບບໍ່ມີສຳເນົາ — ແຊຣ໌ຈາກ Telegram ແທນ", tg_error: "ດຶງຮູບຈາກ Telegram ບໍ່ໄດ້ — ລອງໃໝ່" }[j.error] || errMsg(j));
+    const name = `crew-card-${j.date}.jpg`, file = new File([b64Blob(j.photo, "image/jpeg")], name, { type: "image/jpeg" }), can = !!navigator.canShare?.({ files: [file] }), src = "data:image/jpeg;base64," + j.photo;
+    dialog({ title: `ບັດທີມລົດ ${dmy(j.date)}`, ok: can ? "📤 ແຊຣ໌" : "", cancel: "ປິດ",
+      body: `<div class="grid" style="gap:10px"><p class="sm" style="margin:0">${can ? "ກົດ <b>ແຊຣ໌</b> ແລ້ວເລືອກ WhatsApp › ກຸ່ມທີມງານ." : "ເຄື່ອງນີ້ແຊຣ໌ຮູບໂດຍກົງບໍ່ໄດ້ — ດາວໂຫຼດຮູບ ແລ້ວແນບໃນ WhatsApp › ກຸ່ມທີມງານ."} ສົ່ງສະເພາະກຸ່ມທີມງານເທົ່ານັ້ນ.</p>
+        <img src="${src}" alt="ບັດທີມລົດ ${esc(dmy(j.date))}" style="width:100%;max-width:360px;justify-self:center;border:1px solid var(--line);border-radius:12px">
+        <a href="${src}" download="${esc(name)}" style="display:flex;align-items:center;justify-content:center;min-height:44px">⬇️ ດາວໂຫຼດຮູບ</a></div>`,
+      onOk: async () => {
+        try { await navigator.share({ files: [file] }); }
+        catch (e) { if (e.name === "AbortError") return false; throw new Error("ແຊຣ໌ບໍ່ໄດ້ — ດາວໂຫຼດຮູບ ແລ້ວແນບໃນ WhatsApp"); }
+      } });
+  } catch (e) { fail(e); } finally { btn.disabled = false; }
 }
 const boardRows = (rows) => rows.length ? rows.map((r) => `<tr><td>${esc(r.name)} <span class="xs mut">${esc(r.emp_code)}</span></td><td>${pill(ST, r.status)}${r.lateMin ? ` <span class="xs">${r.lateMin} ນທ</span>` : ""}</td><td class="num">${esc(fmtTime(r.firstIn))}</td><td class="num">${esc(fmtTime(r.lastOut))}</td><td>${r.flags.map((f) => `<span class="pill p-warn">${esc(FLAG[f] || f)}</span>`).join(" ")}</td></tr>`).join("") : `<tr><td colspan="5" class="empty">ຍັງບໍ່ມີພະນັກງານ</td></tr>`;
 function dedBreak(rows) {
