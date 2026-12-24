@@ -349,7 +349,7 @@ let pollT = null, pollBusy = false;
 
 function setNet(st) { const n = $("#net"); if (n) { n.className = "net " + st; n.lastChild.textContent = st === "off" ? " ອອບລາຍ" : st === "busy" ? " ກຳລັງໂຫຼດ" : " ເຊື່ອມຕໍ່ແລ້ວ"; } }
 // ອ່ານຢ່າງດຽວ = ລອງໃໝ່ໄດ້ 3 ຄັ້ງ; ຂຽນ = ບໍ່ລອງໃໝ່ ແລະ ຄຳຂໍທີ່ຄືກັນທຸກຢ່າງທີ່ກຳລັງສົ່ງຢູ່ (ກົດຊ້ຳ) ໃຊ້ຄຳຂໍດຽວກັນ
-const READ_ACTIONS = new Set(["me", "employees", "settingsGet", "holidays", "monthGet", "attendanceBoard", "attendanceFlags", "attendanceMonthAdmin", "myAttendance", "myLeaves", "leavesAdmin", "leaveDoc", "leaveAttachment", "leaveQuote", "approvals", "payslipMonths", "payslip", "welfare", "status", "importProposals", "auditLog", "boot", "entries", "payroll.get", "hr.links", "hr.driverPay", "listDocs", "myProfile", "empProfile", "empPhotos", "annList", "partner.get", "advMine", "advList", "advMonth"]);
+const READ_ACTIONS = new Set(["me", "employees", "settingsGet", "holidays", "monthGet", "attendanceBoard", "attendanceFlags", "attendanceMonthAdmin", "myAttendance", "myLeaves", "leavesAdmin", "leaveDoc", "leaveAttachment", "leaveQuote", "approvals", "payslipMonths", "payslip", "welfare", "status", "importProposals", "auditLog", "boot", "entries", "payroll.get", "hr.links", "hr.driverPay", "listDocs", "myProfile", "empProfile", "empPhotos", "annList", "partner.get", "advMine", "advList", "advMonth", "fuel.today"]);
 const inflight = new Map();
 function post(url, ct, body, read) {
   const key = url + body;
@@ -2543,7 +2543,7 @@ async function tabTrucks(m) {
   };
   m.innerHTML = `<div class="grid" style="gap:14px">
     <div class="row"><div style="flex:1;min-width:220px"><h2>ລົດຂົນສົ່ງ</h2><div class="sm mut">ຮອບ ${esc(dmy(p.start))} – ${esc(dmy(p.end))} → ເຂົ້າເງິນເດືອນ ${esc(monthLabel(S.month))}</div></div>
-      <button id="tnew" class="pri">+ ບັນທຶກການສົ່ງ</button><button id="tapv" ${pendOk.length ? "" : "disabled"}>ອະນຸມັດທີ່ລໍຖ້າ (${pendOk.length})</button>${T.cfg.partner?.veh ? `<button id="tptn">🤝 ລົດຮ່ວມ ${esc(T.cfg.partner.veh)}</button>` : ""}<button id="tlnk">ຜູກຊື່ ↔ ພະນັກງານ</button><button id="tpay">ດຶງເຂົ້າເງິນເດືອນ</button></div>
+      <button id="tnew" class="pri">+ ບັນທຶກການສົ່ງ</button><button id="tapv" ${pendOk.length ? "" : "disabled"}>ອະນຸມັດທີ່ລໍຖ້າ (${pendOk.length})</button>${T.cfg.partner?.veh ? `<button id="tptn">🤝 ລົດຮ່ວມ ${esc(T.cfg.partner.veh)}</button>` : ""}<button id="tfuel">⛽ ຮູບໄມລ໌/ນ້ຳມັນ</button><button id="tlnk">ຜູກຊື່ ↔ ພະນັກງານ</button><button id="tpay">ດຶງເຂົ້າເງິນເດືອນ</button></div>
     ${unl.length ? `<div class="warn-box">${unl.length} ຊື່ຍັງບໍ່ຜູກກັບພະນັກງານ HR: <b>${unl.map((r) => esc(r.nick)).join(", ")}</b> — ເງິນຂອງຄົນເຫຼົ່ານີ້ຈະບໍ່ເຂົ້າເງິນເດືອນ</div>` : ""}
     ${nc.length ? `<div class="warn-box">${nc.length} ລາຍງານຍັງບໍ່ມີທີມ (ສ່ວນຫຼາຍມາຈາກ ERP) — ເລືອກທີມກ່ອນອະນຸມັດ</div>` : ""}
     <div class="grid g4">
@@ -2572,7 +2572,7 @@ async function tabTrucks(m) {
       <tbody>${dp.rows.length ? dp.rows.slice().sort((a, b) => b.approved + b.pending - a.approved - a.pending).map((r) => `<tr><td class="b">${esc(r.nick)}</td><td>${r.empId ? `${esc(r.name)} <span class="xs mut">${esc(r.emp_code)}</span>` : `<span class="pill p-bad">ບໍ່ໄດ້ຜູກ</span>`}</td><td class="num">${r.days}</td><td class="num b">${fmt(r.approved)}</td><td class="num" style="color:var(--warn)">${r.pending ? fmt(r.pending) : "—"}</td><td class="num">${tPaidSum(pr, r.nick) ? fmt(tPaidSum(pr, r.nick)) : "—"}</td><td class="num b">${fmt(r.approved - tPaidSum(pr, r.nick))}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">ບໍ່ມີ</td></tr>`}</tbody></table></div></section></div>`;
   const byId = (id) => list.find((e) => e.id === id);
   $("#tnew").onclick = () => tEntryForm(null, refreshTab);
-  $("#tlnk").onclick = tLinks; $("#tpay").onclick = tPullPay;
+  $("#tlnk").onclick = tLinks; $("#tfuel").onclick = () => tFuelDlg("start"); $("#tpay").onclick = tPullPay;
   $("#tptn") && ($("#tptn").onclick = () => tPartnerDlg(S.month, true));
   $("#tvf").onchange = () => { S.cache.tveh = $("#tvf").value; refreshTab(); };
   $$("[data-tf]").forEach((b) => b.onclick = () => { S.cache.tf = b.dataset.tf; refreshTab(); });
@@ -2739,7 +2739,9 @@ async function loadTrucksEmp() {
   const last = vis[0];
   el.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2>🚚 ລາຍງານ${me.veh ? esc(tVehName(me.veh)) : "ລົດ"}</h2><button id="trn" data-ui="secondary" style="min-height:44px">${todayE ? "✏️ ແກ້ໄຂມື້ນີ້" : "+ ບັນທຶກ"}</button></div>
     <div class="grid" style="gap:10px;grid-template-columns:1fr 1fr"><div class="kpi"><span class="mut sm">✅ ອະນຸມັດແລ້ວ</span><span class="v">${fmt(tot(true))} ₭</span></div><div class="kpi"><span class="mut sm">⏳ ລໍຖ້າ</span><span class="v" style="color:var(--warn)">${fmt(tot(false))} ₭</span></div></div>
-    <div class="row sm mut" style="gap:6px">${last ? `${esc(dmy(last.date).slice(0, 5))} · ${last.status === "approved" ? "ອະນຸມັດແລ້ວ" : "ລໍຖ້າ"}` : "ຍັງບໍ່ມີລາຍງານ"}${vis.length ? ` — <button class="sm" id="tall" data-ui="secondary" style="min-height:44px">ເບິ່ງທັງໝົດ (${vis.length})</button>` : ""}<button class="sm" id="twk" data-ui="secondary" style="min-height:44px">💵 ລາຍອາທິດ</button></div>`;
+    <div class="row sm mut" style="gap:6px">${last ? `${esc(dmy(last.date).slice(0, 5))} · ${last.status === "approved" ? "ອະນຸມັດແລ້ວ" : "ລໍຖ້າ"}` : "ຍັງບໍ່ມີລາຍງານ"}${vis.length ? ` — <button class="sm" id="tall" data-ui="secondary" style="min-height:44px">ເບິ່ງທັງໝົດ (${vis.length})</button>` : ""}<button class="sm" id="twk" data-ui="secondary" style="min-height:44px">💵 ລາຍອາທິດ</button></div>
+    <div id="tfuelb" class="grid" style="gap:6px;border-top:1px solid var(--line2);padding-top:10px"></div>`;
+  tFuelBox($("#tfuelb"));
   if (cfg.partner?.nick === me.nick) { const b = document.createElement("button"); b.textContent = `🤝 ສະຫຼຸບລົດຮ່ວມ ${cfg.partner.veh} · ${monthLabel(pm)}`; b.onclick = () => tPartnerDlg(pm, false); el.appendChild(b); }
   $("#trn").onclick = () => tEntryForm(todayE || null, loadTrucksEmp);
   // opened from the Telegram bot's "🚚 ລາຍງານລົດ" button (?r=truck): go straight to today's report form, once per page load
@@ -2747,6 +2749,68 @@ async function loadTrucksEmp() {
   $("#twk").onclick = tWeeklyDialog;
   $("#tall") && ($("#tall").onclick = () => dialog({ title: "🚚 ລາຍງານ" + (me.veh ? tVehName(me.veh) : "ລົດ"), ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:10px">${listHTML()}</div>`,
     onOpen: (r, close) => $$("[data-tme]", r).forEach((b) => b.onclick = () => { close(); tEntryForm(T.entries.find((e) => e.id === b.dataset.tme), loadTrucksEmp); }) }));
+}
+
+/* odometer + fuel photos (trucks-api fuel.*): photos only, an agent reads the numbers later */
+const FUEL_K = { start: "🌅 ກ່ອນອອກວຽກ", end: "🌙 ຫຼັງເລີກວຽກ", fill: "⛽ ເຕີມນ້ຳມັນ" };
+// photo → JPEG data URL, long side ≤ 1280 px; the server takes ≤ 1.2 MB per photo
+async function tShrink(file) {
+  const u = URL.createObjectURL(file), img = new Image();
+  try {
+    img.src = u;
+    try { await img.decode(); } catch { throw new Error("ເປີດຮູບນີ້ບໍ່ໄດ້ — ລອງຖ່າຍໃໝ່"); }
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [0.7, 0.5, 0.35]) { const d = c.toDataURL("image/jpeg", q); if (d.length * 0.75 < 0.95e6) return d; }
+    throw new Error("ຮູບໃຫຍ່ເກີນ — ລອງຖ່າຍໃໝ່");
+  } finally { URL.revokeObjectURL(u); }
+}
+// buttons on the driver card; ✓ marks for the driver's own truck from fuel.today (buttons stay if it fails)
+async function tFuelBox(el) {
+  const veh = T.me?.veh, draw = (rows) => {
+    const mine = (rows || []).filter((x) => x.veh === veh), n = (k) => mine.filter((x) => x.kind === k).length;
+    el.innerHTML = `<div class="b sm">⛽ ໄມລ໌ ແລະ ນ້ຳມັນ ມື້ນີ້</div>
+      <div class="row" style="gap:6px">${Object.keys(FUEL_K).map((k) => { const c = n(k), done = c && k !== "fill";
+        return `<button class="sm" data-ui="secondary" data-fuel="${k}" style="min-height:44px${done ? ";color:var(--ok)" : ""}">${FUEL_K[k]}${done ? " ✓" : k === "fill" && c ? ` (${c})` : ""}</button>`; }).join("")}</div>
+      ${rows ? "" : `<div class="xs mut">ໂຫຼດສະຖານະມື້ນີ້ບໍ່ໄດ້ — ສົ່ງຮູບໄດ້ຕາມປົກກະຕິ</div>`}`;
+    $$("[data-fuel]", el).forEach((b) => b.onclick = () => tFuelDlg(b.dataset.fuel, () => tFuelBox(el)));
+  };
+  draw([]);
+  try { const j = await tapi("fuel.today"); if (el.isConnected) draw(j.rows); } catch { if (el.isConnected) draw(null); }
+}
+function tFuelDlg(kind = "start", after) {
+  const vs = T.cfg?.vehicles || [], ph = { odo: null, bill: null };
+  const shot = (k, label) => `<div class="grid" style="gap:6px" id="fw_${k}"><div class="sm" style="font-weight:500">${label}</div>
+    <input type="file" id="ff_${k}" accept="image/*" capture="environment" data-up="1" hidden aria-label="${label}">
+    <div class="row" style="gap:10px;flex-wrap:nowrap"><button type="button" data-ui="secondary" data-shot="${k}" style="min-height:44px">📷 ຖ່າຍຮູບ</button>
+    <img id="fp_${k}" alt="${label}" hidden style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><span id="fs_${k}" class="xs mut">ຍັງບໍ່ມີຮູບ</span></div></div>`;
+  dialog({ title: "⛽ ຮູບໄມລ໌ / ນ້ຳມັນ", ok: "ສົ່ງຮູບ", body: `<div class="grid" style="gap:14px">
+    <label>ລົດ<select id="fveh">${vs.map((v) => `<option value="${esc(v.id)}" ${v.id === (T.me?.veh || vs[0]?.id) ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
+    <div class="grid" style="gap:6px"><div class="sm" style="font-weight:500">ຕອນໃດ</div><div class="row" style="gap:6px" role="group" aria-label="ຕອນໃດ">${Object.keys(FUEL_K).map((k) => `<button type="button" class="chip" data-fk="${k}">${FUEL_K[k]}</button>`).join("")}</div></div>
+    ${shot("odo", "ຮູບໜ້າປັດເລກໄມລ໌")}${shot("bill", "ຮູບບິນນ້ຳມັນ")}
+    <div class="xs mut">ບໍ່ຕ້ອງພິມຕົວເລກ — ຖ່າຍໃຫ້ເຫັນເລກຊັດໆ ບໍ່ມົວ</div></div>`,
+    onOpen: (r) => {
+      const pick = (k) => { kind = k; $$("[data-fk]", r).forEach((b) => { const on = b.dataset.fk === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); $("#fw_bill", r).hidden = k !== "fill"; };
+      $$("[data-fk]", r).forEach((b) => b.onclick = () => pick(b.dataset.fk)); pick(kind);
+      ["odo", "bill"].forEach((k) => {
+        const inp = $("#ff_" + k, r), img = $("#fp_" + k, r), st = $("#fs_" + k, r), btn = $(`[data-shot="${k}"]`, r);
+        btn.onclick = () => inp.click();
+        inp.onchange = () => {
+          const f = inp.files[0]; if (!f) return;
+          st.textContent = "ກຳລັງຫຍໍ້ຮູບ…"; const p = ph[k] = tShrink(f);
+          p.then((d) => { if (ph[k] !== p) return; img.src = d; img.hidden = false; st.textContent = "✓ ພ້ອມສົ່ງ"; btn.textContent = "📷 ຖ່າຍໃໝ່"; dlgMark(DLG_LOSE); $("#dlgE").innerHTML = ""; },
+            (e) => { if (ph[k] !== p) return; ph[k] = null; img.hidden = true; st.textContent = e.message; });
+        };
+      });
+    },
+    onOk: async (r) => {
+      if (!ph.odo) throw new Error("ກະລຸນາຖ່າຍຮູບໜ້າປັດເລກໄມລ໌ກ່ອນ");
+      if (kind === "fill" && !ph.bill) throw new Error("ເຕີມນ້ຳມັນ: ກະລຸນາຖ່າຍຮູບບິນນ້ຳມັນນຳ");
+      const veh = val(r, "fveh"), odo = await ph.odo, bill = kind === "fill" ? await ph.bill : undefined;
+      await dlgBusy(() => tapi("fuel.add", { veh, kind, odo, ...(bill ? { bill } : {}) }));
+      toast(`ສົ່ງຮູບແລ້ວ · ${tVehName(veh)} · ${FUEL_K[kind]}`); after?.();
+    } });
 }
 
 /* leave admin */
