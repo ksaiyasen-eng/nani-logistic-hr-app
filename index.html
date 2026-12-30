@@ -279,6 +279,8 @@ function setTheme(light) {
 document.addEventListener("click", (e) => { if (e.target.closest("[data-theme-tg]")) setTheme(!isLight()); });
 const vtNow = () => new Date(Date.now() + 7 * 3600e3);
 const curMonth = () => vtNow().toISOString().slice(0, 7);
+// pay month of a date, same rule as hr-api payMonthOf: from Dec 2026 the 21st onward belongs to next month (owner 2026-12-31)
+const payMonthOf = (ymd) => { const m = ymd.slice(0, 7), [y, mo] = m.split("-").map(Number); return m >= "2026-12" && ymd.slice(8, 10) >= "21" ? new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 7) : m; };
 const curDate = () => vtNow().toISOString().slice(0, 10);
 const fmtTime = (iso) => iso ? new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(11, 16) : "—";
 const fmtDT = (iso) => iso ? new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 16).replace("T", " ") : "—";
@@ -344,7 +346,7 @@ const ERR = {
 const errMsg = (j) => (ERR[j.error] || ("ຜິດພາດ: " + j.error)) + (j.field ? ` (${j.field})` : "") + (j.dist != null ? ` — ${j.site ? `ໃກ້ສຸດ: ${j.site} · ` : ""}ຫ່າງ ${fmt(j.dist)} ມ (ອະນຸຍາດ ${fmt(j.radius)} ມ)` : "") + (j.docNo ? ` — ${j.docNo}` : "");
 
 /* ---------- state + api ---------- */
-const S = { role: null, token: null, payToken: null, tab: "home", month: SS.get("hr_month") || curMonth(), dept: "", me: null, cache: {} };
+const S = { role: null, token: null, payToken: null, tab: "home", month: SS.get("hr_month") || payMonthOf(vtNow().toISOString().slice(0, 10)), dept: "", me: null, cache: {} };
 let pollT = null, pollBusy = false;
 
 function setNet(st) { const n = $("#net"); if (n) { n.className = "net " + st; n.lastChild.textContent = st === "off" ? " ອອບລາຍ" : st === "busy" ? " ກຳລັງໂຫຼດ" : " ເຊື່ອມຕໍ່ແລ້ວ"; } }
@@ -597,7 +599,7 @@ function myAdvDialog(m) {
     onOpen: (r) => { $("#nadv", r).onclick = () => advForm(m); loadMyAdv(); } });
 }
 function myAttDialog(m) {
-  dialog({ title: "📅 ປະຫວັດການສະແກນ", ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:10px"><input type="month" id="am" value="${esc(m.today.slice(0, 7))}" style="width:auto;justify-self:start"><div id="att" class="mut sm">ກຳລັງໂຫຼດ…</div></div>`,
+  dialog({ title: "📅 ປະຫວັດການສະແກນ", ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:10px"><input type="month" id="am" value="${esc(payMonthOf(m.today))}" style="width:auto;justify-self:start"><div id="att" class="mut sm">ກຳລັງໂຫຼດ…</div></div>`,
     onOpen: (r) => {
       const load = async () => { try { const j = await api("myAttendance", { month: $("#am", r).value }); $("#att", r).innerHTML = calHTML(j.days, j.summary); } catch (e) { $("#att", r).innerHTML = `<div class="err-box">${esc(e.message)}</div>`; } };
       $("#am", r).onchange = load; load();
@@ -1503,7 +1505,7 @@ function empForm(e) {
       if (!emp.id || val(r, "e_acc")) emp.account_no = val(r, "e_acc");
       if (emp.emp_code === emp.name) throw new Error("ລະຫັດພະນັກງານຕ້ອງບໍ່ແມ່ນຊື່");
       if (!emp.active && !emp.end_date) throw new Error("ກະລຸນາໃສ່ວັນສິ້ນສຸດ ເພື່ອເອົາອອກຈາກເດືອນຖັດໄປ");
-      const r2 = await api("empUpsert", { emp }); toast(r2.removed ? `ບັນທຶກແລ້ວ · ເອົາອອກຈາກ ${r2.removed} ເດືອນທີ່ເປີດໄວ້` : "ບັນທຶກແລ້ວ"); renderTab();
+      const r2 = await api("empUpsert", { emp }); toast(["ບັນທຶກແລ້ວ", r2.removed ? `ເອົາອອກຈາກ ${r2.removed} ເດືອນທີ່ເປີດໄວ້` : "", r2.prorated?.length ? `ປັບເງິນເດືອນ ${r2.prorated.length} ເດືອນ ຕາມມື້ເຮັດວຽກ (${r2.prorated.map(monthLabel).join(", ")})` : ""].filter(Boolean).join(" · ")); renderTab();
     } });
 }
 function approverForm(e) {
