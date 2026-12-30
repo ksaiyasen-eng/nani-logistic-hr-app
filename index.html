@@ -1008,7 +1008,8 @@ function rejMapUrl(rows) {
 function calHTML(days, sum) {
   const first = days[0] ? new Date(days[0].date + "T00:00:00Z").getUTCDay() : 0;
   const lead = (first + 6) % 7;
-  return `<div class="row sm" style="margin-bottom:8px">ມາເຮັດວຽກ <b>${sum.worked}</b> · ມາຊ້າ <b>${sum.late_min}</b> ນາທີ · ລືມສະແກນ <b>${sum.forgot_scan}</b> · ຂາດ <b>${sum.absent_days}</b> · ລາ <b>${sum.leave_days}</b></div>
+  // pay month = 21st of last month to the 20th from 2027-01 (owner 2026-12-31): say which days this month covers
+  return `${days.length ? `<div class="xs mut">ຮອບ ${esc(dmy(days[0].date))} – ${esc(dmy(days[days.length - 1].date))}</div>` : ""}<div class="row sm" style="margin-bottom:8px">ມາເຮັດວຽກ <b>${sum.worked}</b> · ມາຊ້າ <b>${sum.late_min}</b> ນາທີ · ລືມສະແກນ <b>${sum.forgot_scan}</b> · ຂາດ <b>${sum.absent_days}</b> · ລາ <b>${sum.leave_days}</b></div>
   <div class="cal">${["ຈ", "ອ", "ພ", "ພຫ", "ສກ", "ສ", "ອາ"].map((d) => `<b class="xs mut" style="text-align:center">${d}</b>`).join("")}${"<span></span>".repeat(lead)}
   ${days.map((d) => `<div${d.status === "off" ? ' style="background:var(--line2)"' : ""}><b>${+d.date.slice(8)}</b><br>${d.firstIn ? esc(fmtTime(d.firstIn)) : ""}${d.lastOut ? "<br>" + esc(fmtTime(d.lastOut)) : ""}<br>${["ok", "na", "pending", "off"].includes(d.status) ? "" : pill(CAL_ST, d.status)}</div>`).join("")}</div>`;
 }
