@@ -346,7 +346,7 @@ const ERR = {
 const errMsg = (j) => (ERR[j.error] || ("ຜິດພາດ: " + j.error)) + (j.field ? ` (${j.field})` : "") + (j.dist != null ? ` — ${j.site ? `ໃກ້ສຸດ: ${j.site} · ` : ""}ຫ່າງ ${fmt(j.dist)} ມ (ອະນຸຍາດ ${fmt(j.radius)} ມ)` : "") + (j.docNo ? ` — ${j.docNo}` : "");
 
 /* ---------- state + api ---------- */
-const S = { role: null, token: null, payToken: null, tab: "home", month: SS.get("hr_month") || payMonthOf(vtNow().toISOString().slice(0, 10)), dept: "", me: null, cache: {} };
+const S = { role: null, token: null, payToken: null, tab: "home", month: SS.get("hr_month") || curMonth(), dept: "", me: null, cache: {} };
 let pollT = null, pollBusy = false;
 
 function setNet(st) { const n = $("#net"); if (n) { n.className = "net " + st; n.lastChild.textContent = st === "off" ? " ອອບລາຍ" : st === "busy" ? " ກຳລັງໂຫຼດ" : " ເຊື່ອມຕໍ່ແລ້ວ"; } }
