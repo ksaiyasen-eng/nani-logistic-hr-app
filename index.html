@@ -2830,7 +2830,7 @@ async function tFuelCard(el) {
   if (!el) return;
   try {
     await tBoot(); if (T.me?.role !== "admin") return;
-    const j = await tapi("fuel.list", { date: T.today || curDate() });
+    const j = await tapi("fuel.list", { date: curDate() });
     if (!el.isConnected) return;
     const vs = T.cfg?.vehicles || []; if (!vs.length) return;
     const miss = vs.filter((v) => !j.rows.some((x) => x.veh === v.id && x.kind === "start")), n = vs.length - miss.length; // same count as tFuelTrack
