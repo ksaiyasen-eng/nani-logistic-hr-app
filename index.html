@@ -351,7 +351,7 @@ let pollT = null, pollBusy = false;
 
 function setNet(st) { const n = $("#net"); if (n) { n.className = "net " + st; n.lastChild.textContent = st === "off" ? " ອອບລາຍ" : st === "busy" ? " ກຳລັງໂຫຼດ" : " ເຊື່ອມຕໍ່ແລ້ວ"; } }
 // ອ່ານຢ່າງດຽວ = ລອງໃໝ່ໄດ້ 3 ຄັ້ງ; ຂຽນ = ບໍ່ລອງໃໝ່ ແລະ ຄຳຂໍທີ່ຄືກັນທຸກຢ່າງທີ່ກຳລັງສົ່ງຢູ່ (ກົດຊ້ຳ) ໃຊ້ຄຳຂໍດຽວກັນ
-const READ_ACTIONS = new Set(["me", "employees", "settingsGet", "holidays", "monthGet", "attendanceBoard", "attendanceFlags", "attendanceMonthAdmin", "myAttendance", "myLeaves", "leavesAdmin", "leaveDoc", "leaveAttachment", "leaveQuote", "approvals", "payslipMonths", "payslip", "welfare", "status", "importProposals", "auditLog", "boot", "entries", "payroll.get", "hr.links", "hr.driverPay", "listDocs", "myProfile", "empProfile", "empPhotos", "annList", "partner.get", "advMine", "advList", "advMonth", "fuel.today"]);
+const READ_ACTIONS = new Set(["me", "employees", "settingsGet", "holidays", "monthGet", "attendanceBoard", "attendanceFlags", "attendanceMonthAdmin", "myAttendance", "myLeaves", "leavesAdmin", "leaveDoc", "leaveAttachment", "leaveQuote", "approvals", "payslipMonths", "payslip", "welfare", "status", "importProposals", "auditLog", "boot", "entries", "payroll.get", "hr.links", "hr.driverPay", "listDocs", "myProfile", "empProfile", "empPhotos", "annList", "partner.get", "advMine", "advList", "advMonth", "fuel.today", "fuel.list"]);
 const inflight = new Map();
 function post(url, ct, body, read) {
   const key = url + body;
@@ -2546,7 +2546,7 @@ async function tabTrucks(m) {
   };
   m.innerHTML = `<div class="grid" style="gap:14px">
     <div class="row"><div style="flex:1;min-width:220px"><h2>ລົດຂົນສົ່ງ</h2><div class="sm mut">ຮອບ ${esc(dmy(p.start))} – ${esc(dmy(p.end))} → ເຂົ້າເງິນເດືອນ ${esc(monthLabel(S.month))}</div></div>
-      <button id="tnew" class="pri">+ ບັນທຶກການສົ່ງ</button><button id="tapv" ${pendOk.length ? "" : "disabled"}>ອະນຸມັດທີ່ລໍຖ້າ (${pendOk.length})</button>${T.cfg.partner?.veh ? `<button id="tptn">🤝 ລົດຮ່ວມ ${esc(T.cfg.partner.veh)}</button>` : ""}<button id="tfuel">⛽ ຮູບໄມລ໌/ນ້ຳມັນ</button><button id="tlnk">ຜູກຊື່ ↔ ພະນັກງານ</button><button id="tpay">ດຶງເຂົ້າເງິນເດືອນ</button></div>
+      <button id="tnew" class="pri">+ ບັນທຶກການສົ່ງ</button><button id="tapv" ${pendOk.length ? "" : "disabled"}>ອະນຸມັດທີ່ລໍຖ້າ (${pendOk.length})</button>${T.cfg.partner?.veh ? `<button id="tptn">🤝 ລົດຮ່ວມ ${esc(T.cfg.partner.veh)}</button>` : ""}<button id="tfuel">⛽ ຮູບໄມລ໌/ນ້ຳມັນ</button>${T.me?.role === "admin" ? `<button id="tftrk">⛽ ຕິດຕາມນ້ຳມັນ</button>` : ""}<button id="tlnk">ຜູກຊື່ ↔ ພະນັກງານ</button><button id="tpay">ດຶງເຂົ້າເງິນເດືອນ</button></div>
     ${unl.length ? `<div class="warn-box">${unl.length} ຊື່ຍັງບໍ່ຜູກກັບພະນັກງານ HR: <b>${unl.map((r) => esc(r.nick)).join(", ")}</b> — ເງິນຂອງຄົນເຫຼົ່ານີ້ຈະບໍ່ເຂົ້າເງິນເດືອນ</div>` : ""}
     ${nc.length ? `<div class="warn-box">${nc.length} ລາຍງານຍັງບໍ່ມີທີມ (ສ່ວນຫຼາຍມາຈາກ ERP) — ເລືອກທີມກ່ອນອະນຸມັດ</div>` : ""}
     <div class="grid g4">
@@ -2575,7 +2575,7 @@ async function tabTrucks(m) {
       <tbody>${dp.rows.length ? dp.rows.slice().sort((a, b) => b.approved + b.pending - a.approved - a.pending).map((r) => `<tr><td class="b">${esc(r.nick)}</td><td>${r.empId ? `${esc(r.name)} <span class="xs mut">${esc(r.emp_code)}</span>` : `<span class="pill p-bad">ບໍ່ໄດ້ຜູກ</span>`}</td><td class="num">${r.days}</td><td class="num b">${fmt(r.approved)}</td><td class="num" style="color:var(--warn)">${r.pending ? fmt(r.pending) : "—"}</td><td class="num">${tPaidSum(pr, r.nick) ? fmt(tPaidSum(pr, r.nick)) : "—"}</td><td class="num b">${fmt(r.approved - tPaidSum(pr, r.nick))}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">ບໍ່ມີ</td></tr>`}</tbody></table></div></section></div>`;
   const byId = (id) => list.find((e) => e.id === id);
   $("#tnew").onclick = () => tEntryForm(null, refreshTab);
-  $("#tlnk").onclick = tLinks; $("#tfuel").onclick = () => tFuelDlg("start"); $("#tpay").onclick = tPullPay;
+  $("#tlnk").onclick = tLinks; $("#tfuel").onclick = () => tFuelDlg("start"); $("#tftrk") && ($("#tftrk").onclick = () => tFuelTrack()); $("#tpay").onclick = tPullPay;
   $("#tptn") && ($("#tptn").onclick = () => tPartnerDlg(S.month, true));
   $("#tvf").onchange = () => { S.cache.tveh = $("#tvf").value; refreshTab(); };
   $$("[data-tf]").forEach((b) => b.onclick = () => { S.cache.tf = b.dataset.tf; refreshTab(); });
@@ -2813,6 +2813,40 @@ function tFuelDlg(kind = "start", after) {
       const veh = val(r, "fveh"), odo = await ph.odo, bill = kind === "fill" ? await ph.bill : undefined;
       await dlgBusy(() => tapi("fuel.add", { veh, kind, odo, ...(bill ? { bill } : {}) }));
       toast(`ສົ່ງຮູບແລ້ວ · ${tVehName(veh)} · ${FUEL_K[kind]}`); after?.();
+    } });
+}
+
+// admin view (owner 2026-12-31): which truck sent its odometer / fuel photos on a day; km/L stays in the Telegram summary
+function tFuelTrack(date = curDate()) {
+  dialog({ title: "⛽ ຕິດຕາມນ້ຳມັນ", ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:10px">
+    <label class="row" style="gap:8px;align-items:center">ວັນທີ<input type="date" id="fdt" value="${esc(date)}" max="${esc(curDate())}" style="width:auto;min-height:44px"></label>
+    <div id="fls" class="mut sm" role="status">ກຳລັງໂຫຼດ…</div><div id="fpv"></div></div>`,
+    onOpen: (r) => {
+      const box = $("#fls", r), pv = $("#fpv", r), inp = $("#fdt", r);
+      const show = (x) => {
+        const ph = [["odo", "ໜ້າປັດໄມລ໌"], ["bill", "ບິນນ້ຳມັນ"]].filter(([k]) => k === "odo" || x.kind === "fill");
+        pv.innerHTML = `<section class="card grid" style="gap:10px"><div class="row"><div class="b" style="flex:1;min-width:0">${esc(tVehName(x.veh))} · ${esc(FUEL_K[x.kind] || x.kind)} · ${esc(fmtTime(x.at))} · ${esc(x.nick)}</div><button id="fpx" style="min-height:44px">ປິດຮູບ</button></div>
+          <div class="row" style="gap:10px;align-items:flex-start">${ph.map(([k, l]) => `<figure style="margin:0;flex:1 1 240px;min-width:0"><figcaption class="xs mut">${l}</figcaption>${x[k]
+            ? `<a href="${esc(x[k])}" target="_blank" rel="noopener"><img src="${esc(x[k])}" alt="${l} ${esc(tVehName(x.veh))}" style="width:100%;max-height:60vh;object-fit:contain;border-radius:8px;border:1px solid var(--line)"></a>`
+            : `<div class="warn-box">ໂຫຼດຮູບບໍ່ໄດ້ — ກົດປ່ຽນວັນທີແລ້ວກັບມາ</div>`}</figure>`).join("")}</div></section>`;
+        $("#fpx", pv).onclick = () => { pv.innerHTML = ""; };
+        pv.scrollIntoView({ block: "nearest" });
+      };
+      const load = async () => {
+        const d = inp.value || curDate(); pv.innerHTML = ""; box.className = "mut sm"; box.textContent = "ກຳລັງໂຫຼດ…";
+        let j; try { j = await tapi("fuel.list", { date: d }); } catch (e) { if (inp.value === d) box.innerHTML = `<div class="err-box">${esc(e.message)}</div>`; return; }
+        if ((inp.value || curDate()) !== d || !box.isConnected) return; // a newer date was picked, or the pop-up closed
+        const vs = T.cfg?.vehicles || [], sent = vs.filter((v) => j.rows.some((x) => x.veh === v.id)).length;
+        const cell = (v, k) => { const xs = j.rows.filter((x) => x.veh === v && x.kind === k);
+          return xs.length ? xs.map((x) => `<button class="sm" data-ui="secondary" data-fph="${x.id}" style="min-height:44px;color:var(--ok);white-space:nowrap">✓ ${esc(fmtTime(x.at))} · ${esc(x.nick)}</button>`).join(" ") : `<span class="mut" aria-label="ບໍ່ມີ">—</span>`; };
+        box.className = "grid"; box.style.gap = "8px";
+        box.innerHTML = `<div class="b">ສົ່ງແລ້ວ ${sent}/${vs.length} ຄັນ</div>
+          <div class="tw"><table><thead><tr><th>ລົດ</th><th>ເລີ່ມ</th><th>ເລີກ</th><th>ເຕີມ</th></tr></thead><tbody>
+          ${vs.map((v) => `<tr><td class="b" style="white-space:nowrap">${esc(v.name)}</td>${["start", "end", "fill"].map((k) => `<td><div class="row" style="gap:4px">${cell(v.id, k)}</div></td>`).join("")}</tr>`).join("") || `<tr><td colspan="4" class="empty">ບໍ່ມີລົດໃນຕັ້ງຄ່າ</td></tr>`}</tbody></table></div>
+          <div class="xs mut">ກົດ ✓ ເພື່ອເບິ່ງຮູບ. ລິ້ງຮູບໃຊ້ໄດ້ 10 ນາທີ — ເກີນນັ້ນ ປ່ຽນວັນທີ ຫຼື ເປີດໜ້ານີ້ໃໝ່</div>`;
+        $$("[data-fph]", box).forEach((b) => b.onclick = () => show(j.rows.find((y) => String(y.id) === b.dataset.fph)));
+      };
+      inp.onchange = load; load();
     } });
 }
 
