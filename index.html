@@ -55,6 +55,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:10px;border-bottom:1px solid var(--line);background:#FBFAF7;position:sticky;top:0;white-space:nowrap}
 td{padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
 tr:last-child td{border-bottom:0}
+/* ⛽ fuel tracking table: phone = time only (nick in photo view), so all 3 columns fit 375px */
+.ftk .fc{display:flex;flex-wrap:wrap;gap:4px}:root[data-theme=light] .ftk .p-warn{color:#6B4A00}.ftk td:first-child{white-space:nowrap}
+@media (max-width:600px){.ftk th,.ftk td{padding:6px 4px}.ftk th:first-child,.ftk td:first-child{padding-left:8px;white-space:normal}.ftk .fn{display:none}.ftk button.sm{padding:0 8px}.ftk .fc{flex-direction:column;align-items:flex-start}}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--line2);color:var(--mut);white-space:nowrap}
 .org{overflow-x:auto;padding:4px 0 8px}
 .org ul{display:flex;justify-content:center;padding:22px 0 0;margin:0;position:relative}
@@ -2838,12 +2841,12 @@ function tFuelTrack(date = curDate()) {
         if ((inp.value || curDate()) !== d || !box.isConnected) return; // a newer date was picked, or the pop-up closed
         const vs = T.cfg?.vehicles || [], sent = vs.filter((v) => j.rows.some((x) => x.veh === v.id)).length;
         const cell = (v, k) => { const xs = j.rows.filter((x) => x.veh === v && x.kind === k);
-          return xs.length ? xs.map((x) => `<button class="sm" data-ui="secondary" data-fph="${x.id}" style="min-height:44px;color:var(--ok);white-space:nowrap">✓ ${esc(fmtTime(x.at))} · ${esc(x.nick)}</button>`).join(" ") : `<span class="mut" aria-label="ບໍ່ມີ">—</span>`; };
+          return xs.length ? xs.map((x) => `<button class="sm" data-ui="secondary" data-fph="${x.id}" aria-label="${esc(FUEL_K[k] || k)} ${esc(fmtTime(x.at))} ${esc(x.nick)}" style="min-height:44px;color:var(--ok);white-space:nowrap">✓ ${esc(fmtTime(x.at))}<span class="fn"> · ${esc(x.nick)}</span></button>`).join("") : `<span class="pill p-warn">ບໍ່ມີ</span>`; };
         box.className = "grid"; box.style.gap = "8px";
         box.innerHTML = `<div class="b">ສົ່ງແລ້ວ ${sent}/${vs.length} ຄັນ</div>
-          <div class="tw"><table><thead><tr><th>ລົດ</th><th>ເລີ່ມ</th><th>ເລີກ</th><th>ເຕີມ</th></tr></thead><tbody>
-          ${vs.map((v) => `<tr><td class="b" style="white-space:nowrap">${esc(v.name)}</td>${["start", "end", "fill"].map((k) => `<td><div class="row" style="gap:4px">${cell(v.id, k)}</div></td>`).join("")}</tr>`).join("") || `<tr><td colspan="4" class="empty">ບໍ່ມີລົດໃນຕັ້ງຄ່າ</td></tr>`}</tbody></table></div>
-          <div class="xs mut">ກົດ ✓ ເພື່ອເບິ່ງຮູບ. ລິ້ງຮູບໃຊ້ໄດ້ 10 ນາທີ — ເກີນນັ້ນ ປ່ຽນວັນທີ ຫຼື ເປີດໜ້ານີ້ໃໝ່</div>`;
+          <div class="tw"><table class="ftk"><thead><tr><th>ລົດ</th><th>ເລີ່ມ</th><th>ເລີກ</th><th>ເຕີມ</th></tr></thead><tbody>
+          ${vs.map((v) => `<tr><td class="b" style="white-space:nowrap">${esc(v.name)}</td>${["start", "end", "fill"].map((k) => `<td><div class="fc">${cell(v.id, k)}</div></td>`).join("")}</tr>`).join("") || `<tr><td colspan="4" class="empty">ບໍ່ມີລົດໃນຕັ້ງຄ່າ</td></tr>`}</tbody></table></div>
+          <div class="xs mut">ກົດ ✓ ເພື່ອເບິ່ງຮູບ ແລະ ຜູ້ສົ່ງ. ລິ້ງຮູບໃຊ້ໄດ້ 10 ນາທີ — ເກີນນັ້ນ ປ່ຽນວັນທີ ຫຼື ເປີດໜ້ານີ້ໃໝ່</div>`;
         $$("[data-fph]", box).forEach((b) => b.onclick = () => show(j.rows.find((y) => String(y.id) === b.dataset.fph)));
       };
       inp.onchange = load; load();
