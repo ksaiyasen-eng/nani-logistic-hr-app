@@ -2787,15 +2787,15 @@ async function tFuelBox(el) {
       <div class="row" style="gap:6px">${Object.keys(FUEL_K).map((k) => { const c = n(k);
         return `<button class="sm" data-ui="secondary" data-fuel="${k}" style="min-height:44px${c ? ";background:var(--ok2);color:var(--ok);border-color:var(--ok)" : ""}">${FUEL_K[k]}${k === "fill" && c ? ` (${c})` : ""}${c ? `<br><span class="xs">✓ ${k === "fill" ? "ລ່າສຸດ" : "ສົ່ງແລ້ວ"} ${last(k)}</span>` : ""}</button>`; }).join("")}</div>
       ${rows ? "" : `<div class="xs mut">ໂຫຼດສະຖານະມື້ນີ້ບໍ່ໄດ້ — ສົ່ງຮູບໄດ້ຕາມປົກກະຕິ</div>`}`;
-    $$("[data-fuel]", el).forEach((b) => b.onclick = () => tFuelDlg(b.dataset.fuel, () => tFuelBox(el), rows));
-  };
-  draw([]);
+    $$("[data-fuel]", el).forEach((b) => b.onclick = () => tFuelDlg(b.dataset.fuel, () => tFuelBox(el), rows === loading ? undefined : rows));
+  }, loading = []; // placeholder before fuel.today answers: not real rows, so the form must not count from it
+  draw(loading);
   try { const j = await tapi("fuel.today"); if (el.isConnected) draw(j.rows); } catch { if (el.isConnected) draw(null); }
 }
 // latest `at` of one truck's photos of one kind today (rows from fuel.today), or undefined
 const tFuelLast = (rows, veh, kind) => (rows || []).filter((x) => x.veh === veh && x.kind === kind).map((x) => x.at).sort().pop();
 function tFuelDlg(kind = "start", after, today) {
-  const vs = T.cfg?.vehicles || [], ph = { odo: null, bill: null }, opened = Date.now();
+  const vs = T.cfg?.vehicles || [], ph = { odo: null, bill: null };
   const shot = (k, label) => `<div class="grid" style="gap:6px" id="fw_${k}"><div class="sm" style="font-weight:500">${label}</div>
     <input type="file" id="ff_${k}" accept="image/*" capture="environment" data-up="1" hidden aria-label="${label}">
     <div class="row" style="gap:10px;flex-wrap:nowrap"><button type="button" data-ui="secondary" data-shot="${k}" style="min-height:44px">📷 ຖ່າຍຮູບ</button>
@@ -2829,13 +2829,16 @@ function tFuelDlg(kind = "start", after, today) {
       try {
         await dlgBusy(async () => {
           const odo = await ph.odo, bill = kind === "fill" ? await ph.bill : undefined;
+          // count rows (not times: phone and server clocks differ) so a lost reply can be checked; null = unknown, no auto-recover
+          const cnt = (rows) => rows.filter((x) => x.veh === veh && x.kind === kind).length;
+          const n0 = today ? cnt(today) : await tapi("fuel.today").then((j) => cnt(j.rows), () => null);
           try { await tapi("fuel.add", { veh, kind, odo, ...(bill ? { bill } : {}) }); }
           catch (e) {
-            if (e.code !== "network") throw e;
+            if (e.code !== "network" || n0 === null) throw e;
             // timeout/network: the server may have saved it anyway (writes are not retried), so look before asking for a resend
             $("#dlgE").innerHTML = `<div class="xs mut" role="status">ບໍ່ແນ່ໃຈວ່າສົ່ງເຖິງບໍ — ກຳລັງກວດ…</div>`;
             const j = await tapi("fuel.today").catch(() => null);
-            if (!j?.rows?.some((x) => x.veh === veh && x.kind === kind && Date.parse(x.at) > opened)) throw e;
+            if (!j || cnt(j.rows) <= n0) throw e;
           }
         });
       } finally { ob.textContent = "ສົ່ງຮູບ"; }
