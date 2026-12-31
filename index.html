@@ -2781,29 +2781,36 @@ async function tShrink(file) {
 async function tFuelBox(el) {
   const veh = T.me?.veh, draw = (rows) => {
     const mine = (rows || []).filter((x) => x.veh === veh), n = (k) => mine.filter((x) => x.kind === k).length;
+    // owner 2026-12-31 (review #1): sent buttons say so with the time on a light green fill, not only a green ✓
+    const last = (k) => fmtTime(tFuelLast(mine, veh, k));
     el.innerHTML = `<div class="b sm">⛽ ໄມລ໌ ແລະ ນ້ຳມັນ ມື້ນີ້</div>
-      <div class="row" style="gap:6px">${Object.keys(FUEL_K).map((k) => { const c = n(k), done = c && k !== "fill";
-        return `<button class="sm" data-ui="secondary" data-fuel="${k}" style="min-height:44px${done ? ";color:var(--ok)" : ""}">${FUEL_K[k]}${done ? " ✓" : k === "fill" && c ? ` (${c})` : ""}</button>`; }).join("")}</div>
+      <div class="row" style="gap:6px">${Object.keys(FUEL_K).map((k) => { const c = n(k);
+        return `<button class="sm" data-ui="secondary" data-fuel="${k}" style="min-height:44px${c ? ";background:var(--ok2);color:var(--ok);border-color:var(--ok)" : ""}">${FUEL_K[k]}${k === "fill" && c ? ` (${c})` : ""}${c ? `<br><span class="xs">✓ ${k === "fill" ? "ລ່າສຸດ" : "ສົ່ງແລ້ວ"} ${last(k)}</span>` : ""}</button>`; }).join("")}</div>
       ${rows ? "" : `<div class="xs mut">ໂຫຼດສະຖານະມື້ນີ້ບໍ່ໄດ້ — ສົ່ງຮູບໄດ້ຕາມປົກກະຕິ</div>`}`;
-    $$("[data-fuel]", el).forEach((b) => b.onclick = () => tFuelDlg(b.dataset.fuel, () => tFuelBox(el)));
+    $$("[data-fuel]", el).forEach((b) => b.onclick = () => tFuelDlg(b.dataset.fuel, () => tFuelBox(el), rows));
   };
   draw([]);
   try { const j = await tapi("fuel.today"); if (el.isConnected) draw(j.rows); } catch { if (el.isConnected) draw(null); }
 }
-function tFuelDlg(kind = "start", after) {
-  const vs = T.cfg?.vehicles || [], ph = { odo: null, bill: null };
+// latest `at` of one truck's photos of one kind today (rows from fuel.today), or undefined
+const tFuelLast = (rows, veh, kind) => (rows || []).filter((x) => x.veh === veh && x.kind === kind).map((x) => x.at).sort().pop();
+function tFuelDlg(kind = "start", after, today) {
+  const vs = T.cfg?.vehicles || [], ph = { odo: null, bill: null }, opened = Date.now();
   const shot = (k, label) => `<div class="grid" style="gap:6px" id="fw_${k}"><div class="sm" style="font-weight:500">${label}</div>
     <input type="file" id="ff_${k}" accept="image/*" capture="environment" data-up="1" hidden aria-label="${label}">
     <div class="row" style="gap:10px;flex-wrap:nowrap"><button type="button" data-ui="secondary" data-shot="${k}" style="min-height:44px">📷 ຖ່າຍຮູບ</button>
     <img id="fp_${k}" alt="${label}" hidden style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><span id="fs_${k}" class="xs mut">ຍັງບໍ່ມີຮູບ</span></div></div>`;
   dialog({ title: "⛽ ຮູບໄມລ໌ / ນ້ຳມັນ", ok: "ສົ່ງຮູບ", body: `<div class="grid" style="gap:14px">
+    <div id="fwarn" class="p-warn sm" role="status" hidden style="padding:8px 10px;border-radius:8px"></div>
     <label>ລົດ<select id="fveh">${vs.map((v) => `<option value="${esc(v.id)}" ${v.id === (T.me?.veh || vs[0]?.id) ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
     <div class="grid" style="gap:6px"><div class="sm" style="font-weight:500">ຕອນໃດ</div><div class="row" style="gap:6px" role="group" aria-label="ຕອນໃດ">${Object.keys(FUEL_K).map((k) => `<button type="button" class="chip" data-fk="${k}">${FUEL_K[k]}</button>`).join("")}</div></div>
     ${shot("odo", "ຮູບໜ້າປັດເລກໄມລ໌")}${shot("bill", "ຮູບບິນນ້ຳມັນ")}
     <div class="xs mut">ບໍ່ຕ້ອງພິມຕົວເລກ — ຖ່າຍໃຫ້ເຫັນເລກຊັດໆ ບໍ່ມົວ</div></div>`,
     onOpen: (r) => {
-      const pick = (k) => { kind = k; $$("[data-fk]", r).forEach((b) => { const on = b.dataset.fk === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); $("#fw_bill", r).hidden = k !== "fill"; };
-      $$("[data-fk]", r).forEach((b) => b.onclick = () => pick(b.dataset.fk)); pick(kind);
+      // already sent today (start/end only; fill may happen twice): warn, still allow a resend to fix a bad photo
+      const warn = () => { const w = $("#fwarn", r), at = kind !== "fill" && tFuelLast(today, val(r, "fveh"), kind); w.hidden = !at; w.textContent = at ? `ສົ່ງຮູບນີ້ແລ້ວ ເວລາ ${fmtTime(at)} — ສົ່ງອີກຖ້າຕ້ອງການແກ້` : ""; };
+      const pick = (k) => { kind = k; $$("[data-fk]", r).forEach((b) => { const on = b.dataset.fk === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); $("#fw_bill", r).hidden = k !== "fill"; warn(); };
+      $$("[data-fk]", r).forEach((b) => b.onclick = () => pick(b.dataset.fk)); $("#fveh", r).onchange = warn; pick(kind);
       ["odo", "bill"].forEach((k) => {
         const inp = $("#ff_" + k, r), img = $("#fp_" + k, r), st = $("#fs_" + k, r), btn = $(`[data-shot="${k}"]`, r);
         btn.onclick = () => inp.click();
@@ -2818,8 +2825,20 @@ function tFuelDlg(kind = "start", after) {
     onOk: async (r) => {
       if (!ph.odo) throw new Error("ກະລຸນາຖ່າຍຮູບໜ້າປັດເລກໄມລ໌ກ່ອນ");
       if (kind === "fill" && !ph.bill) throw new Error("ເຕີມນ້ຳມັນ: ກະລຸນາຖ່າຍຮູບບິນນ້ຳມັນນຳ");
-      const veh = val(r, "fveh"), odo = await ph.odo, bill = kind === "fill" ? await ph.bill : undefined;
-      await dlgBusy(() => tapi("fuel.add", { veh, kind, odo, ...(bill ? { bill } : {}) }));
+      const veh = val(r, "fveh"), ob = $("#dlgO"); ob.textContent = "ກຳລັງສົ່ງ…";
+      try {
+        await dlgBusy(async () => {
+          const odo = await ph.odo, bill = kind === "fill" ? await ph.bill : undefined;
+          try { await tapi("fuel.add", { veh, kind, odo, ...(bill ? { bill } : {}) }); }
+          catch (e) {
+            if (e.code !== "network") throw e;
+            // timeout/network: the server may have saved it anyway (writes are not retried), so look before asking for a resend
+            $("#dlgE").innerHTML = `<div class="xs mut" role="status">ບໍ່ແນ່ໃຈວ່າສົ່ງເຖິງບໍ — ກຳລັງກວດ…</div>`;
+            const j = await tapi("fuel.today").catch(() => null);
+            if (!j?.rows?.some((x) => x.veh === veh && x.kind === kind && Date.parse(x.at) > opened)) throw e;
+          }
+        });
+      } finally { ob.textContent = "ສົ່ງຮູບ"; }
       toast(`ສົ່ງຮູບແລ້ວ · ${tVehName(veh)} · ${FUEL_K[kind]}`); after?.();
     } });
 }
