@@ -1380,6 +1380,7 @@ async function tabHome(m) {
   const watch = rows.filter((r) => num(r.absent_days) || num(r.advance) || !r.has_account);
   m.innerHTML = `<div class="grid" style="gap:14px">
     ${mj ? monthGuard(mj) : ""}
+    ${isAdmin() ? `<div id="hfuel" hidden></div>` : ""}
     <div class="grid g4 kpis">
       ${mj ? `<div class="card kpi"><span class="mut sm">ພະນັກງານ (${esc(monthLabel(S.month))})</span><span class="v">${rows.length}</span></div>
       <div class="card kpi"><span class="mut sm">ຈ່າຍສຸດທິລວມ</span><span class="v">${fmt(sum((r) => r.computed.net))}</span></div>
@@ -1399,6 +1400,7 @@ async function tabHome(m) {
     ${mj ? `<section class="card grid" style="gap:8px"><h2>ລາຍການຕິດຕາມ</h2>${watch.length ? `<div class="tw"><table><thead><tr><th>ພະນັກງານ</th><th class="num">ວັນຂາດ</th><th class="num">ເບີກລ່ວງໜ້າ</th><th>ເລກບັນຊີ</th></tr></thead><tbody>${watch.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${fmtD(r.absent_days)}</td><td class="num">${fmt(r.advance)}</td><td>${r.has_account ? "✓" : `<span class="pill p-bad">ບໍ່ມີ</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="mut sm">ບໍ່ມີລາຍການ</div>`}</section>` : ""}
   </div>`;
   if ($("#ccs")) $("#ccs").onclick = (e) => crewCardShare(e.currentTarget);
+  tFuelCard($("#hfuel")); // not awaited: the dashboard never waits for it
   pollT = setInterval(async () => {
     if (document.visibilityState !== "visible" || pollBusy || S.tab !== "home") return;
     pollBusy = true;
@@ -2550,6 +2552,7 @@ async function tabTrucks(m) {
   m.innerHTML = `<div class="grid" style="gap:14px">
     <div class="row"><div style="flex:1;min-width:220px"><h2>ລົດຂົນສົ່ງ</h2><div class="sm mut">ຮອບ ${esc(dmy(p.start))} – ${esc(dmy(p.end))} → ເຂົ້າເງິນເດືອນ ${esc(monthLabel(S.month))}</div></div>
       <button id="tnew" class="pri">+ ບັນທຶກການສົ່ງ</button><button id="tapv" ${pendOk.length ? "" : "disabled"}>ອະນຸມັດທີ່ລໍຖ້າ (${pendOk.length})</button>${T.cfg.partner?.veh ? `<button id="tptn">🤝 ລົດຮ່ວມ ${esc(T.cfg.partner.veh)}</button>` : ""}<button id="tfuel">⛽ ຮູບໄມລ໌/ນ້ຳມັນ</button>${T.me?.role === "admin" ? `<button id="tftrk">⛽ ຕິດຕາມນ້ຳມັນ</button>` : ""}<button id="tlnk">ຜູກຊື່ ↔ ພະນັກງານ</button><button id="tpay">ດຶງເຂົ້າເງິນເດືອນ</button></div>
+    ${T.me?.role === "admin" ? `<div id="tfuelc" hidden></div>` : ""}
     ${unl.length ? `<div class="warn-box">${unl.length} ຊື່ຍັງບໍ່ຜູກກັບພະນັກງານ HR: <b>${unl.map((r) => esc(r.nick)).join(", ")}</b> — ເງິນຂອງຄົນເຫຼົ່ານີ້ຈະບໍ່ເຂົ້າເງິນເດືອນ</div>` : ""}
     ${nc.length ? `<div class="warn-box">${nc.length} ລາຍງານຍັງບໍ່ມີທີມ (ສ່ວນຫຼາຍມາຈາກ ERP) — ເລືອກທີມກ່ອນອະນຸມັດ</div>` : ""}
     <div class="grid g4">
@@ -2578,6 +2581,7 @@ async function tabTrucks(m) {
       <tbody>${dp.rows.length ? dp.rows.slice().sort((a, b) => b.approved + b.pending - a.approved - a.pending).map((r) => `<tr><td class="b">${esc(r.nick)}</td><td>${r.empId ? `${esc(r.name)} <span class="xs mut">${esc(r.emp_code)}</span>` : `<span class="pill p-bad">ບໍ່ໄດ້ຜູກ</span>`}</td><td class="num">${r.days}</td><td class="num b">${fmt(r.approved)}</td><td class="num" style="color:var(--warn)">${r.pending ? fmt(r.pending) : "—"}</td><td class="num">${tPaidSum(pr, r.nick) ? fmt(tPaidSum(pr, r.nick)) : "—"}</td><td class="num b">${fmt(r.approved - tPaidSum(pr, r.nick))}</td></tr>`).join("") : `<tr><td colspan="7" class="empty">ບໍ່ມີ</td></tr>`}</tbody></table></div></section></div>`;
   const byId = (id) => list.find((e) => e.id === id);
   $("#tnew").onclick = () => tEntryForm(null, refreshTab);
+  tFuelCard($("#tfuelc"));
   $("#tlnk").onclick = tLinks; $("#tfuel").onclick = () => tFuelDlg("start"); $("#tftrk") && ($("#tftrk").onclick = () => tFuelTrack()); $("#tpay").onclick = tPullPay;
   $("#tptn") && ($("#tptn").onclick = () => tPartnerDlg(S.month, true));
   $("#tvf").onchange = () => { S.cache.tveh = $("#tvf").value; refreshTab(); };
@@ -2729,7 +2733,8 @@ function tWeeklyDialog() {
 async function loadTrucksEmp() {
   const el = $("#trk"); if (!el) return;
   try { await tBoot(true); } catch (e) { if (["not_driver", "auth"].includes(e.code)) return; el.hidden = false; el.innerHTML = `<h2>ລາຍງານລົດ</h2><div class="err-box">${esc(e.message)}</div>`; return; }
-  if (!$("#trk") || T.me.role === "admin") return;
+  if (!$("#trk")) return;
+  if (T.me.role === "admin") { el.innerHTML = `<div id="tfuelc" hidden></div>`; el.hidden = true; await tFuelCard($("#tfuelc")); el.hidden = !!$("#tfuelc")?.hidden; return; } // managers: fuel card only
   const me = T.me, cfg = T.cfg, sd = cfg.periodStartDay, back = num(cfg.driverBackDays), pm = tPayMonth(T.today, sd), p = tPeriod(pm, sd), recent = addD(T.today, -back);
   const inCrew = (e) => (e.crew || []).includes(me.nick);
   const mine = T.entries.filter((e) => inCrew(e) && e.date >= p.start && e.date <= p.end);
@@ -2819,6 +2824,24 @@ function tFuelDlg(kind = "start", after) {
     } });
 }
 
+// home card for admins (owner 2026-12-31): how many trucks sent today's start odometer photo; tap = tFuelTrack.
+// Fetched once per home render; any failure (not admin, offline, no trucks) just leaves the slot hidden
+async function tFuelCard(el) {
+  if (!el) return;
+  try {
+    await tBoot(); if (T.me?.role !== "admin") return;
+    const j = await tapi("fuel.list", { date: T.today || curDate() });
+    if (!el.isConnected) return;
+    const vs = T.cfg?.vehicles || []; if (!vs.length) return;
+    const miss = vs.filter((v) => !j.rows.some((x) => x.veh === v.id && x.kind === "start")), n = vs.length - miss.length; // same count as tFuelTrack
+    const names = miss.slice(0, 4).map((v) => tVehName(v.id)).join(", ") + (miss.length > 4 ? "…" : "");
+    el.innerHTML = `<button type="button" class="card" data-ui="secondary" style="width:100%;text-align:left;min-height:44px;display:grid;gap:6px;cursor:pointer">
+      <span class="b">⛽ ສົ່ງຮູບເລກໄມລ໌ມື້ນີ້ ${n}/${vs.length} ຄັນ</span>
+      ${miss.length ? `<span class="pill p-warn" style="justify-self:start;white-space:normal">ຍັງບໍ່ສົ່ງ: ${esc(names)}</span>` : `<span class="pill p-ok" style="justify-self:start">ສົ່ງຄົບແລ້ວ</span>`}</button>`;
+    el.firstElementChild.onclick = () => tFuelTrack();
+    el.hidden = false;
+  } catch { el.hidden = true; }
+}
 // admin view (owner 2026-12-31): which truck sent its odometer / fuel photos on a day; km/L stays in the Telegram summary
 function tFuelTrack(date = curDate()) {
   dialog({ title: "⛽ ຕິດຕາມນ້ຳມັນ", ok: "", cancel: "ປິດ", wide: true, body: `<div class="grid" style="gap:10px">
