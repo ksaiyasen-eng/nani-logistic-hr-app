@@ -3168,14 +3168,15 @@ async function fuelBudgetBlock(m) {
 // (latest real balance typed + top-ups − bill amounts read since) and set again by hand each week
 const PC_KIND = { topup: "ເຕີມເງິນ", balance: "ຕັ້ງຍອດຈິງ" }, pcDay = (iso) => dmy(new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 10));
 async function plusCardBlock(m) {
-  const box = $("#pcard", m); if (!box) return;
+  const box = $("#pcfund", m); if (!box) return;
   let j; try { j = await tapi("fuel.fund.list"); } catch (e) { box.innerHTML = `<div class="err-box">${esc(e.message)}</div>`; return; }
   if (!box.isConnected) return;
   const e = j.estimate;
-  box.innerHTML = `${e ? `<div class="xs mut">ເຫຼືອປະມານ</div><div style="font-size:28px;font-weight:700;color:${e.low ? "var(--bad)" : "var(--ink)"}">${fmt(e.est)} ₭</div>
+  box.innerHTML = `${e ? `<div class="xs mut">ເຫຼືອປະມານ</div><div style="font-size:28px;font-weight:700;color:${e.low ? "var(--acc)" : "var(--ink)"}">${fmt(e.est)} ₭</div>
       <div class="xs mut">ຍອດຈິງລ່າສຸດ ${esc(pcDay(e.balanceAt))} ${fmt(e.balance)} ₭ · ເຕີມຫຼັງຈາກນັ້ນ ${fmt(e.topup)} · ບິນ ${fmt(e.used)}${e.unread ? ` · <b>ບິນຍັງບໍ່ໄດ້ອ່ານ ${e.unread} ໃບ</b> (ຍອດແທ້ອາດໜ້ອຍກວ່ານີ້)` : ""}</div>${e.low ? `<div class="p-warn sm" style="padding:8px 10px;border-radius:8px">⚠️ ໃກ້ໝົດ — ຄວນເຕີມ</div>` : ""}`
     : `<div class="p-warn sm" style="padding:8px 10px;border-radius:8px">ຍັງບໍ່ໄດ້ຕັ້ງຍອດເລີ່ມຕົ້ນ — ກົດ "ຕັ້ງຍອດຈິງ" ແລ້ວໃສ່ຍອດຈາກເວັບ PlusCard</div>`}
     <div class="row" style="gap:8px"><button class="pri" data-pc="topup" style="min-height:44px">+ ເຕີມເງິນ</button><button data-ui="secondary" data-pc="balance" style="min-height:44px">ຕັ້ງຍອດຈິງ</button></div>
+    <div class="xs mut">ໃສ່ "ເຕີມເງິນ" ກ່ອນ ແລ້ວຈຶ່ງ "ຕັ້ງຍອດຈິງ" — ບໍ່ດັ່ງນັ້ນຍອດຈະນັບຊ້ຳ</div>
     ${j.rows.length ? `<div class="tw"><table><thead><tr><th>ວັນທີ</th><th>ລາຍການ</th><th style="text-align:right">ກີບ</th><th>ໂດຍ</th></tr></thead><tbody>${j.rows.slice(0, 5).map((r) => `<tr><td>${esc(pcDay(r.at))} ${esc(fmtTime(r.at))}</td><td>${PC_KIND[r.kind] || esc(r.kind)}${r.note ? ` <span class="xs mut">${esc(r.note)}</span>` : ""}</td><td style="text-align:right">${fmt(r.amount)}</td><td>${esc(r.by)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
   $$("[data-pc]", box).forEach((b) => b.onclick = () => {
     const kind = b.dataset.pc, top = kind === "topup";
@@ -3488,7 +3489,7 @@ async function tabSettings(m) {
       <div class="row"><button id="lta">+ ເພີ່ມປະເພດລາ</button></div><div class="row"><span style="flex:1"></span><button id="ssv" class="pri">ບັນທຶກການຕັ້ງຄ່າ</button></div></section>
     <section class="card grid" style="gap:10px"><h2>🚚 ອັດຕາຄ່າຄອມລົດ</h2><div id="trate" class="grid" style="gap:10px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
     <section class="card grid" style="gap:10px"><h2>⛽ ວົງເງິນນ້ຳມັນ/ອາທິດ</h2><div id="fbud" class="grid" style="gap:10px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
-    <section class="card grid" style="gap:10px"><h2>💳 ຍອດ PlusCard</h2><div id="pcard" class="grid" style="gap:10px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
+    <section class="card grid" style="gap:10px"><h2>💳 ຍອດ PlusCard</h2><div id="pcfund" class="grid" style="gap:10px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
     <section class="card grid" style="gap:10px"><h2>⭐ ການປະເມີນພະນັກງານ</h2><div id="evset" class="grid" style="gap:12px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
     <section class="card grid" style="gap:10px"><h2>🚗 ໃບຂັບຂີ່</h2><div id="licset" class="grid" style="gap:12px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
     <section class="card grid" style="gap:10px"><h2>ບັນຊີ HR</h2><div class="row"><button id="cpw">ປ່ຽນລະຫັດແອດມິນ</button><button id="spw">${j.staffEnabled ? "ປ່ຽນລະຫັດ" : "ເປີດ"} ພະນັກງານ HR (hr_staff)</button>${j.staffEnabled ? `<button id="sdis">ປິດ hr_staff</button>` : ""}</div>
@@ -3499,7 +3500,7 @@ async function tabSettings(m) {
   await holidayBlock(m, false);
   if (!m.isConnected) return;
   foldCards(m);
-  [["#trate", truckRatesBlock], ["#fbud", fuelBudgetBlock], ["#pcard", plusCardBlock], ["#evset", evalSetBlock], ["#licset", licSetBlock]].forEach(([id, load]) => { // loaded when first opened
+  [["#trate", truckRatesBlock], ["#fbud", fuelBudgetBlock], ["#pcfund", plusCardBlock], ["#evset", evalSetBlock], ["#licset", licSetBlock]].forEach(([id, load]) => { // loaded when first opened
     const fb = $(id, m)?.closest(".fold-b");
     if (fb?.hidden) fb.previousElementSibling?.querySelector(".fold-h")?.addEventListener("click", () => load(m), { once: true });
     else load(m);
