@@ -3141,6 +3141,27 @@ function ratesDirty() {
   fail(new Error(box.id === "licset" ? "ມີການແກ້ປະເພດໃບຂັບຂີ່ທີ່ຍັງບໍ່ໄດ້ບັນທຶກ — ກົດ \"ບັນທຶກໃບຂັບຂີ່\" ກ່ອນ" : box.id === "evset" ? "ມີການແກ້ການປະເມີນທີ່ຍັງບໍ່ໄດ້ບັນທຶກ — ກົດ \"ບັນທຶກການປະເມີນ\" ກ່ອນ" : "ມີການແກ້ອັດຕາຄ່າຄອມ / ວັນພິເສດ ທີ່ຍັງບໍ່ໄດ້ບັນທຶກ — ກົດ \"ບັນທຶກອັດຕາຄ່າຄອມ\" ກ່ອນ"));
   return true;
 }
+// fuel budget per truck per week (owner 2027-01-02): kip, saved as vehicles[].fuelBudget in the trucks config; shown in the HR report group (⛽ button) and the morning report
+async function fuelBudgetBlock(m) {
+  const box = $("#fbud", m); if (!box) return;
+  try { await tBoot(true); } catch (e) { box.innerHTML = `<div class="err-box">${esc(e.message)}</div>`; return; }
+  if (!box.isConnected) return;
+  box.innerHTML = `<div class="xs mut">ກີບຕໍ່ຄັນ ຕໍ່ອາທິດ (ຈັນ–ອາທິດ). ຫວ່າງ = ຍັງບໍ່ຕັ້ງ. ຍອດໃຊ້ມາຈາກບິນນ້ຳມັນທີ່ອ່ານແລ້ວ</div>
+    <div class="grid g4">${(T.cfg.vehicles || []).map((v) => `<label>${esc(v.name)}<input type="number" min="0" step="1" inputmode="numeric" data-fb="${esc(v.id)}" value="${esc(v.fuelBudget ?? "")}"></label>`).join("")}</div>
+    <div class="row"><span style="flex:1"></span><button id="fbsv" class="pri">ບັນທຶກວົງເງິນ</button></div>`;
+  $("#fbsv", box).onclick = async (ev) => {
+    const b = ev.currentTarget;
+    try {
+      const vals = Object.fromEntries($$("[data-fb]", box).map((i) => [i.dataset.fb, i.value.trim()]));
+      for (const [id, v] of Object.entries(vals)) if (v !== "" && !(/^\d+$/.test(v) && +v <= 1e9)) throw new Error(`${tVehName(id)}: ໃສ່ວົງເງິນເປັນກີບ (ຕົວເລກເຕັມ)`);
+      b.disabled = true;
+      const fresh = (await tBoot(true)).cfg; // only the budgets change: everything else is saved as it is now on the server
+      const vehicles = fresh.vehicles.map((v) => { const x = { ...v }, s = vals[v.id]; if (s === "") delete x.fuelBudget; else if (s !== undefined) x.fuelBudget = +s; return x; });
+      T.cfg = (await tapi("config.save", { config: { ...fresh, vehicles } })).config;
+      toast("ບັນທຶກວົງເງິນນ້ຳມັນແລ້ວ"); fuelBudgetBlock(m);
+    } catch (e) { fail(e); } finally { b.disabled = false; }
+  };
+}
 async function truckRatesBlock(m) {
   const box = $("#trate", m); if (!box) return;
   const was = $$("details", box).map((d) => d.open); // keep open parts open after a save re-draws the block
@@ -3433,6 +3454,7 @@ async function tabSettings(m) {
       <h3>ປະເພດລາ</h3><div class="tw"><table><thead><tr><th>ລະຫັດ</th><th>ຊື່</th><th>ໂຄວຕາ/ປີ</th><th>ສີ</th><th>ຮັບເງິນເດືອນ</th><th>ເປີດໃຊ້</th><th></th></tr></thead><tbody id="ltb">${s.leaveTypes.map(ltRow).join("")}</tbody></table></div>
       <div class="row"><button id="lta">+ ເພີ່ມປະເພດລາ</button></div><div class="row"><span style="flex:1"></span><button id="ssv" class="pri">ບັນທຶກການຕັ້ງຄ່າ</button></div></section>
     <section class="card grid" style="gap:10px"><h2>🚚 ອັດຕາຄ່າຄອມລົດ</h2><div id="trate" class="grid" style="gap:10px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
+    <section class="card grid" style="gap:10px"><h2>⛽ ວົງເງິນນ້ຳມັນ/ອາທິດ</h2><div id="fbud" class="grid" style="gap:10px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
     <section class="card grid" style="gap:10px"><h2>⭐ ການປະເມີນພະນັກງານ</h2><div id="evset" class="grid" style="gap:12px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
     <section class="card grid" style="gap:10px"><h2>🚗 ໃບຂັບຂີ່</h2><div id="licset" class="grid" style="gap:12px"><div class="sm mut">ກຳລັງໂຫຼດ…</div></div></section>
     <section class="card grid" style="gap:10px"><h2>ບັນຊີ HR</h2><div class="row"><button id="cpw">ປ່ຽນລະຫັດແອດມິນ</button><button id="spw">${j.staffEnabled ? "ປ່ຽນລະຫັດ" : "ເປີດ"} ພະນັກງານ HR (hr_staff)</button>${j.staffEnabled ? `<button id="sdis">ປິດ hr_staff</button>` : ""}</div>
@@ -3443,7 +3465,7 @@ async function tabSettings(m) {
   await holidayBlock(m, false);
   if (!m.isConnected) return;
   foldCards(m);
-  [["#trate", truckRatesBlock], ["#evset", evalSetBlock], ["#licset", licSetBlock]].forEach(([id, load]) => { // loaded when first opened
+  [["#trate", truckRatesBlock], ["#fbud", fuelBudgetBlock], ["#evset", evalSetBlock], ["#licset", licSetBlock]].forEach(([id, load]) => { // loaded when first opened
     const fb = $(id, m)?.closest(".fold-b");
     if (fb?.hidden) fb.previousElementSibling?.querySelector(".fold-h")?.addEventListener("click", () => load(m), { once: true });
     else load(m);
